@@ -1,0 +1,6 @@
+{
+  "name": "growza-gym",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" }
+}

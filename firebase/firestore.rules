@@ -1,0 +1,18 @@
+rules_version = '2';
+
+// Growza Gym: Firestore rules.
+// Phones and browsers never talk to the database. Every read and write goes through the site's
+// own server functions (/api/*), which sign in as ONE dedicated Firebase Auth account and check
+// the owner login, the gate PIN and member cards themselves. So the rules allow that one account only.
+// Replace SERVER_UID below with that account's uid (Firebase → Authentication → Users) before deploying.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isServer() {
+      return request.auth != null && request.auth.uid == 'SERVER_UID';
+    }
+    match /{document=**} {
+      allow read, write: if isServer();
+    }
+  }
+}
