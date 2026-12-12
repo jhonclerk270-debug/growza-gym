@@ -16,13 +16,14 @@
     document.body.classList.toggle('demo', !live);
     if (!G.api.token('admin')) return loginView();
     try { await load(); } catch (e) { if (e.signedOut || e.status === 401) return loginView(); return fatal(e.message); }
-    render();
+    render(); startPolling();
   }
   async function load() {
     const d = await G.api.admin('load');
     Object.assign(S, d);
     S.day = S.day || d.today;
     if (S.day === d.today) S.dayList = d.checkins;
+    S.alertTab = S.alertTab || 'new';
   }
   const fatal = msg => { $('app').innerHTML = `<div class="center"><div class="card"><h2>Could not open</h2><p class="muted">${esc(msg)}</p><button class="btn primary" data-reload>Try again</button></div></div>`; };
 
@@ -40,13 +41,14 @@
     $('loginForm').onsubmit = async e => {
       e.preventDefault();
       const btn = e.target.querySelector('button'); btn.disabled = true;
-      try { const r = await G.api.admin('login', { pin: $('pin').value }); G.api.setToken('admin', r.token); await load(); render(); }
+      try { const r = await G.api.admin('login', { pin: $('pin').value }); G.api.setToken('admin', r.token); await load(); render(); startPolling(); }
       catch (er) { $('loginErr').textContent = er.message; btn.disabled = false; $('pin').select(); }
     };
   }
 
   /* ---------- layout ---------- */
-  const TABS = [['home', 'Home', '🏠'], ['members', 'Members', '👥'], ['fees', 'Fees', '💸'], ['gayab', 'Gayab', '😴'], ['settings', 'Settings', '⚙️']];
+  const TABS = [['home', 'Dashboard', '🏠'], ['alerts', 'Security alerts', '🚨'], ['members', 'Members', '👥'], ['fees', 'Fees due', '💸'], ['gayab', 'Gayab members', '😴'], ['checkins', 'Attendance', '✅'], ['settings', 'Settings', '⚙️']];
+  const unseen = () => (S.alerts || []).filter(a => !a.seen);
   function counts() {
     const late = [], soon = [], gayab = [];
     for (const m of S.members) {
@@ -56,25 +58,54 @@
     }
     return { late, soon, gayab };
   }
+  /* Left sidebar with every section; on a phone it slides in from the ☰ button. */
   function render() {
     const c = counts();
-    const badge = { fees: c.late.length, gayab: c.gayab.length };
+    const title = (TABS.find(t => t[0] === S.tab) || TABS[0])[1];
     $('app').innerHTML = `
-      <header class="top">
-        <div class="brand"><span class="logo" aria-hidden="true">💪</span><div><b>${esc(S.settings.name)}</b><small>${G.api.live ? 'Owner' : 'Demo'} · ${esc(G.fmtDate(S.today))}</small></div></div>
-        <div class="topbtns"><button class="btn sm ghost" data-refresh title="Refresh" aria-label="Refresh">↻</button><a class="btn sm" href="gate.html">🚪 Gate screen</a></div>
-      </header>
-      <nav class="tabs" aria-label="Sections">${TABS.map(([k, l, i]) => `<button data-tab="${k}" aria-current="${S.tab === k ? 'page' : 'false'}"><i aria-hidden="true">${i}</i><span>${l}</span>${badge[k] ? `<em>${badge[k]}</em>` : ''}</button>`).join('')}</nav>
-      <main id="main" tabindex="-1"></main>`;
+      <div class="shell">
+        <aside class="side" id="side" aria-label="Admin menu">
+          <div class="brand"><span class="logo" aria-hidden="true">💪</span><div><b>${esc(S.settings.name)}</b><small>${G.api.live ? 'Owner panel' : 'Demo gym'}</small></div></div>
+          <nav class="snav" id="snav" aria-label="Sections">${navHtml(c)}</nav>
+          <div class="sfoot">
+            <a class="btn block" href="gate.html">🚪 Open gate screen</a>
+            <button class="btn ghost block" data-logout>Log out</button>
+          </div>
+        </aside>
+        <div class="scrim" data-menu aria-hidden="true"></div>
+        <div class="content">
+          <header class="top">
+            <button class="btn sm ghost menubtn" data-menu aria-label="Open menu" aria-controls="side">☰</button>
+            <div class="ptitle"><h1>${esc(title)}</h1><small>${esc(G.fmtDate(S.today))}${G.api.live ? '' : ' · Demo'}</small></div>
+            <div class="topbtns">
+              <button class="btn sm bell${unseen().length ? ' hot' : ''}" data-tab="alerts" aria-label="Security alerts: ${unseen().length} new" id="bell">🚨 <span id="bellN">${unseen().length || ''}</span></button>
+              <button class="btn sm ghost" data-refresh title="Refresh" aria-label="Refresh">↻</button>
+            </div>
+          </header>
+          <main id="main" tabindex="-1"></main>
+        </div>
+      </div>`;
     renderTab(c);
+  }
+  function navHtml(c = counts()) {
+    const badge = { alerts: unseen().length, fees: c.late.length, gayab: c.gayab.length };
+    return TABS.map(([k, l, i]) => `<button data-tab="${k}" aria-current="${S.tab === k ? 'page' : 'false'}"><i aria-hidden="true">${i}</i><span>${l}</span>${badge[k] ? `<em class="${k === 'alerts' ? 'hot' : ''}">${badge[k]}</em>` : ''}</button>`).join('');
+  }
+  /** Badges and the bell, without redrawing the page (used by the live alert check) */
+  function refreshBadges() {
+    if ($('snav')) $('snav').innerHTML = navHtml();
+    const n = unseen().length;
+    if ($('bell')) { $('bell').classList.toggle('hot', !!n); $('bellN').textContent = n || ''; $('bell').setAttribute('aria-label', `Security alerts: ${n} new`); }
+    document.title = (n ? `(${n}) ` : '') + 'Gym Admin';
   }
   function renderTab(c = counts()) {
     const main = $('main');
-    main.innerHTML = { home, members, fees, gayab, settings }[S.tab](c);
+    main.innerHTML = { home, alerts, members, fees, gayab, checkins, settings }[S.tab](c);
     if (S.tab === 'members') bindMembers();
     if (S.tab === 'settings') bindSettings();
+    refreshBadges();
   }
-  const go = tab => { S.tab = tab; render(); window.scrollTo(0, 0); };
+  const go = tab => { S.tab = tab; document.body.classList.remove('menu-open'); render(); window.scrollTo(0, 0); };
 
   /* ---------- rows ---------- */
   function memberRow(m, extra = '') {
@@ -99,29 +130,66 @@
     const todayPays = S.payments.filter(p => p.day === today);
     const todayTotal = todayPays.reduce((a, p) => a + p.amount, 0);
     const lateAmt = c.late.reduce((a, m) => a + (m.fee || 0), 0);
-    const list = S.dayList || [];
-    const inCount = list.filter(x => x.color !== 'red').length;
-    const reds = list.filter(x => x.color === 'red');
+    const inCount = (S.checkins || []).filter(x => x.color !== 'red').length;
+    const fresh = unseen();
+    const todayAlerts = (S.alerts || []).filter(x => x.day === today);
     const urgent = [...c.late].sort((a, b) => (b.dueDate < a.dueDate ? -1 : 1)).filter(m => st(m).days >= -31).slice(0, 5);
     return `
       ${!G.api.live ? `<div class="banner">👋 This is a demo gym with sample members. Try: take a fee, send a WhatsApp reminder, open the Gate screen and scan a member card.</div>` : ''}
+      ${fresh.length ? `<button class="alertbar" data-tab="alerts"><span class="pulse" aria-hidden="true"></span><b>🚨 ${fresh.length} new security alert${fresh.length > 1 ? 's' : ''}</b><span>${esc(fresh.slice(0, 3).map(x => x.name).join(', '))}${fresh.length > 3 ? '…' : ''} scanned without paid fees</span><i aria-hidden="true">›</i></button>` : ''}
       <section class="stats">
         <div class="stat"><small>Collected this month</small><b>${money(monthTotal)}</b><span>${S.payments.length} payments</span></div>
         <div class="stat"><small>Collected today</small><b>${money(todayTotal)}</b><span>${todayPays.length} payments</span></div>
         <button class="stat${c.late.length ? ' warn' : ''}" data-tab="fees"><small>Fees late</small><b>${c.late.length}</b><span>${money(lateAmt)} pending</span></button>
         <div class="stat"><small>Active members</small><b>${active}</b><span>${S.members.filter(m => !m.left).length} total</span></div>
-        <div class="stat"><small>Came today</small><b>${S.day === today ? inCount : '—'}</b><span>checked in</span></div>
-        <button class="stat" data-tab="gayab"><small>Gayab</small><b>${c.gayab.length}</b><span>${S.settings.gayabDays}+ days away</span></button>
+        <button class="stat" data-tab="checkins"><small>Came today</small><b>${inCount}</b><span>checked in</span></button>
+        <button class="stat${todayAlerts.length ? ' warn' : ''}" data-tab="alerts"><small>Unpaid scans today</small><b>${todayAlerts.length}</b><span>security alerts</span></button>
       </section>
-      ${S.day === today && reds.length ? `<section class="card alert"><h3>🔴 ${reds.length} member${reds.length > 1 ? 's' : ''} came without fees today</h3>
-        ${reds.map(x => { const m = byId(x.memberId); return m ? memberRow(m, `<small>Tried at ${esc(G.fmtTime(x.at, S.settings))}</small>`) : ''; }).join('')}</section>` : ''}
       <section class="card"><div class="chead"><h3>Fees to collect</h3><button class="btn sm ghost" data-tab="fees">See all</button></div>
         ${urgent.length ? urgent.map(m => memberRow(m, reminded(m, 'remind'))).join('') : '<p class="empty">🎉 No late fees right now.</p>'}</section>
-      <section class="card"><div class="chead"><h3>Check-ins</h3>
-        <div class="row"><input type="date" id="dayPick" value="${esc(S.day)}" max="${esc(today)}" aria-label="Day"><button class="btn sm ghost" data-dayload>↻</button></div></div>
-        ${S.dayList ? (S.dayList.length ? `<div class="clist">${S.dayList.map(x => `<div class="crow"><span class="time">${esc(G.fmtTime(x.at, S.settings))}</span><b>${esc(x.name)}</b>${U.pill(x.color === 'red' ? 'expired' : x.color === 'yellow' ? 'grace' : 'ok', x.color === 'red' ? 'Stopped — fees due' : x.color === 'yellow' ? 'In — fees due' : 'In')}</div>`).join('')}</div>` : '<p class="empty">Nobody checked in on this day.</p>') : '<p class="empty">Loading…</p>'}
-      </section>
+      <section class="card"><div class="chead"><h3>😴 Gayab members</h3><button class="btn sm ghost" data-tab="gayab">See all (${c.gayab.length})</button></div>
+        <p class="muted small">${c.gayab.length ? `${c.gayab.length} paid member${c.gayab.length > 1 ? 's have' : ' has'} not come for ${S.settings.gayabDays}+ days. A friendly WhatsApp brings many back.` : 'Everyone is coming 💪'}</p></section>
       <div class="quick"><button class="btn primary" data-add>＋ Add member</button><a class="btn" href="gate.html">🚪 Open gate screen</a></div>`;
+  }
+
+  /* ---------- Security alerts ---------- */
+  const HOW = { qr: 'QR card', desk: 'let in at the gate desk', owner: 'let in by the owner' };
+  function alertCard(a) {
+    const m = byId(a.memberId), red = a.color === 'red';
+    const when = a.day === S.today ? 'Today' : G.fmtShort(a.day);
+    return `<article class="acard ${a.color}${a.seen ? '' : ' new'}">
+      <div class="aic" aria-hidden="true">${red ? '✕' : '!'}</div>
+      <div class="abody">
+        <div class="atop"><b>${esc(a.name)}</b>${a.seen ? '' : '<span class="tag new">NEW</span>'}${a.paid ? '<span class="tag ok">✓ Paid after the alert</span>' : ''}</div>
+        <p>${red ? '<b class="redt">Stopped at the gate</b>' : '<b class="yelt">Came in</b>'} — fees not paid · ${esc(a.text)}${a.fee ? ` · ${money(a.fee)}` : ''}</p>
+        <small>${esc(when)} at ${esc(G.fmtTime(a.at, S.settings))} · ${a.count > 1 ? `scanned <b>${a.count} times</b>` : 'scanned once'} · ${esc(HOW[a.how] || 'QR card')}${a.phone ? ` · ${esc(a.phone)}` : ''}</small>
+      </div>
+      <div class="aact">
+        ${m && !a.paid ? `<button class="btn sm primary" data-fee="${m.id}">💸 Take fee</button><button class="btn sm wa" data-wa="${m.id}|remind" aria-label="WhatsApp reminder to ${esc(a.name)}">💬 Remind</button>` : ''}
+        ${a.seen ? '' : `<button class="btn sm ghost" data-seen="${esc(a.id)}">✓ Seen</button>`}
+      </div></article>`;
+  }
+  function alerts() {
+    const all = S.alerts || [], fresh = unseen();
+    const list = S.alertTab === 'all' ? all : fresh;
+    return `<div class="banner danger">🚨 When a member scans their QR (or is let in at the desk) and the fees are <b>not paid</b>, it shows here at once — with a sound on this screen. Taking the fee closes the alert.</div>
+      <div class="row spread">
+        <div class="chips" role="group" aria-label="Which alerts">
+          <button data-alerttab="new" aria-pressed="${S.alertTab !== 'all'}">🔔 New (${fresh.length})</button>
+          <button data-alerttab="all" aria-pressed="${S.alertTab === 'all'}">All — last 7 days (${all.length})</button></div>
+        ${fresh.length ? '<button class="btn sm ghost" data-seeall>✓ Mark all as seen</button>' : ''}
+      </div>
+      <div class="alist">${list.length ? list.map(alertCard).join('') : `<p class="empty card">${S.alertTab === 'all' ? 'No alerts in the last 7 days. 🎉' : '✅ No new alerts. Everyone who scanned has paid.'}</p>`}</div>`;
+  }
+
+  /* ---------- Attendance (check-ins of a day) ---------- */
+  function checkins() {
+    const list = S.dayList;
+    const ok = (list || []).filter(x => x.color !== 'red').length;
+    return `<section class="card"><div class="chead"><h3>${S.day === S.today ? 'Today' : esc(G.fmtDate(S.day))}${list ? ` · ${ok} came in` : ''}</h3>
+        <div class="row"><input type="date" id="dayPick" value="${esc(S.day)}" max="${esc(S.today)}" aria-label="Day"><button class="btn sm ghost" data-dayload aria-label="Reload">↻</button></div></div>
+        ${list ? (list.length ? `<div class="clist">${list.map(x => `<div class="crow"><span class="time">${esc(G.fmtTime(x.at, S.settings))}</span><b>${esc(x.name)}</b>${U.pill(x.color === 'red' ? 'expired' : x.color === 'yellow' ? 'grace' : 'ok', x.color === 'red' ? 'Stopped — fees due' : x.color === 'yellow' ? 'In — fees due' : 'In')}</div>`).join('')}</div>` : '<p class="empty">Nobody checked in on this day.</p>') : '<p class="empty">Loading…</p>'}
+      </section>`;
   }
 
   /* ---------- Members ---------- */
@@ -293,6 +361,7 @@
       try {
         const d = await G.api.admin('pay', { id: m.id, planId: plan().id, amount: Number($('fAmt').value), method, from: from() });
         replaceMember(d.member); S.payments.unshift(d.payment);
+        (d.alertsClosed || []).forEach(id => { const x = (S.alerts || []).find(y => y.id === id); if (x) Object.assign(x, { paid: true, seen: true }); });
         render();
         paidModal(d.member, d.payment, d.token);
       } catch (er) { U.toast(er.message, 'bad'); btn.disabled = false; }
@@ -451,6 +520,10 @@
     const t = e.target.closest('button, a'); if (!t || !$('app').contains(t) && !t.closest('#modal')) return;
     const d = t.dataset, id = v => byId(v);
     if (d.tab) return go(d.tab);
+    if ('menu' in d) return document.body.classList.toggle('menu-open');
+    if (d.alerttab) { S.alertTab = d.alerttab; return renderTab(); }
+    if (d.seen) return seeAlerts({ ids: [d.seen] });
+    if ('seeall' in d) return seeAlerts({ all: true });
     if (d.fee) return feeModal(id(d.fee));
     if (d.wa) { const [mid, kind] = d.wa.split('|'); return whatsapp(id(mid), kind); }
     if (d.card) return cardModal(id(d.card));
@@ -483,8 +556,51 @@
   async function loadDay() {
     const day = $('dayPick').value || S.today; S.day = day; S.dayList = null; renderTab();
     try { S.dayList = (await G.api.admin('day', { day })).checkins; } catch (er) { S.dayList = []; U.toast(er.message, 'bad'); }
-    if (S.tab === 'home') renderTab();
+    if (S.tab === 'checkins') renderTab();
   }
+
+  /* ---------- live security alerts ----------
+     While the admin is open it asks every 20 seconds (60 in a background tab) for alerts nobody has seen.
+     A new one plays a sound, shows a message and updates the badges. */
+  const known = new Set();
+  let polling = 0;
+  async function seeAlerts(b) {
+    try {
+      const { seen } = await G.api.admin('seeAlerts', b);
+      seen.forEach(id => { const x = (S.alerts || []).find(y => y.id === id); if (x) x.seen = true; });
+      renderTab();
+    } catch (e) { U.toast(e.message, 'bad'); }
+  }
+  let ticks = 0;
+  const reloadedFor = new Set(); // reload once per unknown member (a deleted member must not reload every time)
+  async function pollAlerts(force) {
+    ticks++;
+    // visible: every 20 s; in a background tab: every 60 s (the sound still plays there)
+    if (!force && document.hidden && ticks % 3) return;
+    if (!S.settings || !G.api.token('admin')) return;
+    let fresh;
+    try { fresh = (await G.api.admin('newAlerts')).alerts; } catch (e) { if (e.signedOut) loginView(e.message); return; }
+    const isNew = fresh.filter(a => !known.has(a.id + ':' + a.count));
+    fresh.forEach(a => known.add(a.id + ':' + a.count));
+    // merge into the 7-day list
+    S.alerts = S.alerts || [];
+    for (const a of fresh) { const i = S.alerts.findIndex(x => x.id === a.id); if (i >= 0) S.alerts[i] = a; else S.alerts.unshift(a); }
+    S.alerts.sort((a, b) => b.at - a.at);
+    // a member added on another phone or PC: get the fresh list so the alert can take the fee
+    const missing = fresh.filter(a => !byId(a.memberId) && !reloadedFor.has(a.memberId));
+    if (missing.length) { missing.forEach(a => reloadedFor.add(a.memberId)); try { await load(); } catch { /* next time */ } }
+    if (isNew.length && polling > 0) {
+      U.unlockSound(); U.sound('red');
+      U.toast(`🚨 ${isNew[0].name} scanned — fees not paid${isNew.length > 1 ? ` (+${isNew.length - 1} more)` : ''}`, 'bad');
+      if (S.tab === 'alerts' || S.tab === 'home') renderTab(); else refreshBadges();
+    } else refreshBadges();
+    polling++;
+  }
+  // first answer only fills the list (no sound for old alerts); later ones ring
+  const startPolling = () => { if (startPolling.on) return; startPolling.on = true; (S.alerts || []).filter(a => !a.seen).forEach(a => known.add(a.id + ':' + a.count)); polling = 1; setInterval(pollAlerts, 20000); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && startPolling.on) pollAlerts(true); });
+  // sounds need one tap on the page first (browser rule)
+  document.addEventListener('pointerdown', () => U.unlockSound(), { once: true });
 
   start();
 })();

@@ -5,7 +5,7 @@
 (function () {
   const G = window.G;
   const KEY = { admin: 'gym.owner', gate: 'gym.gate' };
-  const DEMO_KEY = 'gym.demo.v1';
+  const DEMO_KEY = 'gym.demo.v2';
 
   /* ---------- demo store ---------- */
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -36,7 +36,9 @@
     });
     // two expired members tried to come in today
     for (const i of [9, 26]) { const m = members[i]; checkins.splice(0, checkins.length, ...checkins.filter(c => c.memberId !== m.id)); checkins.push({ id: `${today}_${m.id}`, memberId: m.id, name: m.name, day: today, at: now - (i + 5) * 60000, color: 'red', key: 'expired', how: 'qr' }); }
-    return { settings: s, plans: G.DEFAULT_PLANS, members, payments, checkins, gate: { pin: '', v: 0 } };
+    const alerts = checkins.filter(c => c.color !== 'green').map((c, n) => { const m = members.find(x => x.id === c.memberId), st = G.status(m, s, today);
+      return { id: c.id, memberId: m.id, name: m.name, phone: m.phone, day: today, at: c.at, firstAt: c.at - (n % 2) * 1200000, count: 1 + (n % 2), color: c.color, key: c.key, text: G.statusText(m, s, today), fee: m.fee, how: 'qr', seen: n > 1, paid: false }; });
+    return { settings: s, plans: G.DEFAULT_PLANS, members, payments, checkins, alerts, gate: { pin: '', v: 0 } };
   }
   let db = null;
   const load = () => { if (!db) { try { db = JSON.parse(localStorage.getItem(DEMO_KEY)); } catch { db = null; } if (!db || !db.members) { db = seed(); save(); } } return db; };
@@ -61,6 +63,17 @@
     payments: async month => clone(load().payments.filter(p => p.month === month).sort((a, b) => b.at - a.at)),
     checkin: async c => { const d = load(); d.checkins = d.checkins.filter(x => x.id !== c.id); d.checkins.push(clone(c)); if (d.checkins.length > 3000) d.checkins = d.checkins.slice(-3000); save(); },
     checkins: async day => clone(load().checkins.filter(c => c.day === day).sort((a, b) => b.at - a.at)),
+    async alert(x) {
+      const d = load(); d.alerts = d.alerts || [];
+      const i = d.alerts.findIndex(y => y.id === x.id), cur = d.alerts[i];
+      const next = cur ? { ...cur, at: x.at, color: x.color, key: x.key, text: x.text, fee: x.fee, how: x.how, count: (cur.count || 1) + 1, seen: false, paid: false } : { ...clone(x), firstAt: x.at, count: 1, seen: false, paid: false };
+      if (cur) d.alerts[i] = next; else d.alerts.push(next);
+      save();
+    },
+    alerts: async since => clone((load().alerts || []).filter(x => x.day >= since)),
+    unseenAlerts: async () => clone((load().alerts || []).filter(x => !x.seen)),
+    memberAlerts: async id => clone((load().alerts || []).filter(x => x.memberId === id)),
+    putAlerts: async list => { const d = load(); d.alerts = d.alerts || []; list.forEach(x => { const i = d.alerts.findIndex(y => y.id === x.id); if (i >= 0) d.alerts[i] = clone(x); else d.alerts.push(clone(x)); }); save(); },
     gate: async () => clone(load().gate),
     setGate: async g => { load().gate = clone(g); save(); },
     tokenOf: (id, v) => `demo${id}v${v}`,

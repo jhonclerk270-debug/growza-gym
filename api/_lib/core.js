@@ -114,6 +114,14 @@ export const store = {
   payments: month => fs.query('payments', [['month', '==', month]]).then(l => l.map(d => d.data).sort((a, b) => b.at - a.at)),
   checkin: c => fs.set(`checkins/${c.id}`, c),
   checkins: day => fs.query('checkins', [['day', '==', day]]).then(l => l.map(d => d.data).sort((a, b) => b.at - a.at)),
+  /* security alerts: one per member per day; more scans the same day add to its count and open it again */
+  alert: a => fs.mutate(`alerts/${a.id}`, cur => ({ data: cur
+    ? { ...cur, at: a.at, color: a.color, key: a.key, text: a.text, fee: a.fee, how: a.how, count: (cur.count || 1) + 1, seen: false, paid: false }
+    : { ...a, firstAt: a.at, count: 1, seen: false, paid: false } })),
+  alerts: sinceDay => fs.query('alerts', [['day', '>=', sinceDay]]).then(l => l.map(d => d.data)),
+  unseenAlerts: () => fs.query('alerts', [['seen', '==', false]]).then(l => l.map(d => d.data)),
+  memberAlerts: id => fs.query('alerts', [['memberId', '==', id]]).then(l => l.map(d => d.data)),
+  putAlerts: list => fs.commit(list.map(a => ({ set: `alerts/${a.id}`, data: a }))),
   gate: (ttl = 0) => fs.get('secure/gate', ttl).then(data),
   setGate: g => fs.set('secure/gate', g),
   /** Member card code: derived from QR_SECRET (never stored); only its hash is saved on the member. */

@@ -6,7 +6,7 @@ Simple gym software for Pakistan and India. No app to install: everything runs i
 
 | Page | Who uses it | What it does |
 |---|---|---|
-| `/` (index.html) | Owner | Home, Members, Fees, Gayab, Settings |
+| `/` (index.html) | Owner | Left sidebar: Dashboard, Security alerts, Members, Fees due, Gayab members, Attendance, Settings |
 | `/gate.html` | Phone or tablet at the entrance | Scans the member card QR: green (come in), yellow (come in, fees due), red (stop, fees due) |
 | `/m.html#k=…` | Member | Their own card: QR, fee date, visits this month |
 
@@ -19,6 +19,10 @@ Simple gym software for Pakistan and India. No app to install: everything runs i
 5. Fee record with a WhatsApp receipt (moves the fee date forward)
 6. Owner dashboard
 7. "Gayab" list of paid-up members who stopped coming
+8. **Security alerts**: when a member with unpaid fees scans their QR (or is let in at the desk), the admin shows an alert with a sound and a badge.
+   - Red = stopped at the gate. Yellow = came in during the extra days.
+   - The admin checks every 20 seconds (every 60 in a background tab).
+   - Taking the fee closes the alert.
 
 ## Demo mode
 
@@ -48,14 +52,25 @@ The demo is good for Instagram reels and for showing clients. `?demo` on any pag
 | `SESSION_SECRET` | 32+ random characters |
 | `QR_SECRET` | 32+ random characters. Never change it later, or every member card stops working. |
 
-5. Deploy with `vercel --prod`. `/api/ping` now answers `{"live":true}`.
-6. Open the site, log in with the owner PIN, and go to **Settings**:
+5. **Check the connection** before going live: copy `.env.example` to `.env.local`, fill it in (or run `vercel env pull .env.local`), then run `node scripts/check-setup.mjs`. It tests the settings, the server sign-in and a Firestore write/read, and never prints a secret.
+6. Deploy with `vercel --prod`. `/api/ping` now answers `{"live":true}`.
+7. Open the site, log in with the owner PIN, and go to **Settings**:
    - Fill in the gym name, phone and country.
    - Set up the plans.
    - Press **Make gate PIN**.
-7. Import the old register: **Members → Import list**. Then send each member their card on WhatsApp.
+8. Import the old register: **Members → Import list**. Then send each member their card on WhatsApp.
 
 Never commit secrets: `.env*` files are in `.gitignore`.
+
+## Changing the Firebase project
+
+Everything about Firebase is in the Vercel environment variables plus `firebase/firestore.rules`. To move a gym to another Firebase account:
+
+1. Repeat steps 1–3 above in the new project.
+2. Change the four `FIREBASE_*` / `SERVER_*` values in Vercel.
+3. Redeploy.
+
+Keep `QR_SECRET` the same, so member cards keep working. The data does not move by itself: a new project starts empty.
 
 ## How it works
 

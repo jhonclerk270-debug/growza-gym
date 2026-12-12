@@ -8,6 +8,8 @@
  *        fn(m) → { data: newMember | null, result }   (null data = no write; the store retries on a clash)
  *   addPayment(p) / payments(month)                  checkin(c) / checkins(day)
  *   gate() / setGate(g)                              tokenOf(id, v) / hashOf(token)   (may be async)
+ *   alert(a)            add a security alert, or count one more scan on today's alert of that member
+ *   alerts(sinceDay) / unseenAlerts() / memberAlerts(memberId) / putAlerts(list)
  */
 (function (root) {
   const G = root.G;
@@ -24,6 +26,8 @@
   const planOf = (plans, id) => plans.find(p => p.id === id) || plans[0];
   /** What the owner's screens get for one member (no key hash) */
   const view = m => { const { keyHash, ...rest } = m; return rest; };
+  const ALERT_DAYS = 7;
+  const sortAlerts = l => l.sort((a, b) => b.at - a.at).slice(0, 300);
 
   async function withKey(store, m) {
     const v = m.keyV || 1;
@@ -38,13 +42,16 @@
       needMember(m);
       const st = G.status(m, s, today), color = G.gateColor(st.key);
       const again = (m.recent || []).includes(today);
-      out = { id: m.id, name: m.name, key: st.key, color, text: G.statusText(m, s, today), dueDate: m.dueDate, again, fee: m.fee };
+      out = { id: m.id, name: m.name, phone: m.phone, key: st.key, color, text: G.statusText(m, s, today), dueDate: m.dueDate, again, fee: m.fee };
       if (color === 'red') return { data: null };
       if (again && m.lastIn && now - m.lastIn < 3 * 3600e3) return { data: null }; // scanned twice: count once
       const recent = [...new Set([...(m.recent || []), today])].sort().slice(-62);
       return { data: { ...m, lastIn: now, recent, visits: (m.visits || 0) + (again ? 0 : 1) } };
     });
     await store.checkin({ id: `${today}_${id}`, memberId: id, name: out.name, day: today, at: now, color: out.color, key: out.key, how });
+    // Security alert: the member scanned (or was let in at the desk) while the fees are not paid.
+    if (out.color !== 'green') await store.alert({ id: `${today}_${id}`, memberId: id, name: out.name, phone: out.phone, day: today, at: now, color: out.color, key: out.key, text: out.text, fee: out.fee, how });
+    delete out.phone;
     return out;
   }
 
@@ -52,8 +59,8 @@
   const owner = {
     async load(store, b) {
       const c = await ctx(store);
-      const [members, payments, checkins, gate] = await Promise.all([store.members(), store.payments(G.month(c.s)), store.checkins(c.today), store.gate()]);
-      return { settings: c.s, plans: c.plans, members: members.map(view), payments, checkins, gate: { on: !!(gate && gate.pin), pin: gate && gate.pin || '' }, today: c.today };
+      const [members, payments, checkins, gate, alerts] = await Promise.all([store.members(), store.payments(G.month(c.s)), store.checkins(c.today), store.gate(), store.alerts(G.addDays(c.today, -(ALERT_DAYS - 1)))]);
+      return { settings: c.s, plans: c.plans, members: members.map(view), payments, checkins, alerts: sortAlerts(alerts), gate: { on: !!(gate && gate.pin), pin: gate && gate.pin || '' }, today: c.today };
     },
     async saveSettings(store, b) {
       const s = G.cleanSettings(b.settings || {}, await store.settings());
@@ -129,7 +136,9 @@
         return { data: member };
       });
       await store.addPayment(payment);
-      return { member: view(member), payment, token: await store.tokenOf(member.id, member.keyV || 1) };
+      const open = (await store.memberAlerts(member.id)).filter(a => !a.paid);
+      if (open.length) await store.putAlerts(open.map(a => ({ ...a, paid: true, paidAt: now, seen: true })));
+      return { member: view(member), payment, token: await store.tokenOf(member.id, member.keyV || 1), alertsClosed: open.map(a => a.id) };
     },
     /** The owner sent a WhatsApp reminder (shows "reminded 2 days ago") */
     async reminded(store, b) {
@@ -169,6 +178,19 @@
       const g = await store.gate();
       await store.setGate({ pin: '', v: ((g && g.v) || 0) + 1, at: Date.now() });
       return { gate: { on: false, pin: '' } };
+    },
+    /** Security alerts of the last 7 days */
+    async alerts(store) {
+      const { today } = await ctx(store);
+      return { alerts: sortAlerts(await store.alerts(G.addDays(today, -(ALERT_DAYS - 1)))) };
+    },
+    /** Cheap check the admin runs every few seconds: only alerts nobody has seen yet */
+    async newAlerts(store) { return { alerts: sortAlerts(await store.unseenAlerts()) }; },
+    /** ids: [...] or all: true */
+    async seeAlerts(store, b) {
+      const list = b.all ? await store.unseenAlerts() : (await store.unseenAlerts()).filter(a => (Array.isArray(b.ids) ? b.ids : []).includes(a.id));
+      if (list.length) await store.putAlerts(list.map(a => ({ ...a, seen: true, seenAt: Date.now() })));
+      return { seen: list.map(a => a.id) };
     },
     /** The owner can also let someone in from the admin */
     enter: (store, b) => isId(b.id) ? checkin(store, b.id, 'owner') : fail(404, 'Member not found.')
