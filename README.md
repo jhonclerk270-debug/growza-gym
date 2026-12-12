@@ -10,7 +10,7 @@ Simple gym software for Pakistan and India. No app to install: everything runs i
 | `/gate.html` | Phone or tablet at the entrance | Scans the member card QR: green (come in), yellow (come in, fees due), red (stop, fees due) |
 | `/m.html#k=…` | Member | Their own card: QR, fee date, visits this month |
 
-**The 7 features**
+**Features**
 
 1. QR check-in
 2. Red screen when the fees are over
