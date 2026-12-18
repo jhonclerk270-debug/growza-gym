@@ -107,6 +107,12 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - 🟡 Demo data: the browser demo has 28 members. ❌ separate seed script with branches, leads, etc.
 - ✅ Security headers: strict CSP, no inline scripts, X-Frame-Options DENY, camera only on own site.
 
-## 10. Security follow-ups found during this audit
+## 10. Decisions (2026-12-18, by the owner)
+- **Scope:** build phases 0–3 first (security, foundation, core, customer site), then start selling. Phases 4–6 only when clients ask.
+- **Stack:** move to a **React + Vite + TypeScript monorepo**: `apps/admin`, `apps/customer`, `packages/shared`. The current logic (status, QR tokens, alerts, server API) moves into `packages/shared` and `api/`. Firestore data and collections stay as they are.
+- **Files & jobs:** stay on the free Firebase plan. Use **Vercel Blob** for photos and payment screenshots, and **Vercel Cron** for daily jobs.
+- **Data access:** keep the current server-gatekeeper model (browsers never touch Firestore; roles are checked in `/api`; rules allow only the server user). Not yet confirmed with the owner.
+
+## 11. Security follow-ups found during this audit
 - ⚠️ The laptop had malware from 4 to 16 December 2026. The live env (`SERVER_PASSWORD`, `ADMIN_PIN`, `FIREBASE_WEB_API_KEY`) was entered on 12 December, and the Vercel CLI login is from then too. **Rotate these before any real gym data goes in.**
 - `D:\growza-gym\.env.8253f30b772c.tmp.local` is a leftover Vercel CLI file (holds only a `VERCEL_OIDC_TOKEN`). It is git-ignored. Delete it after the Vercel re-login.
