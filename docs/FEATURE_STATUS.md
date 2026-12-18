@@ -36,7 +36,7 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - ❌ Member-submitted payment flow + Pending Verifications queue.
 
 ## 3. Roles & permissions
-- ❌ Owner / Manager / Receptionist / Trainer / Member roles. Today there is one owner PIN plus a gate PIN.
+- 🟡 Owner / Manager / Receptionist / Trainer roles with one permission table (`packages/shared/src/roles.ts`), checked by the server on every `/api/app` call and used by the new admin to hide menus and buttons (Phase 1). ❌ Member role (Phase 3). The classic screens still use the owner PIN and the gate PIN.
 - ❌ `users/{uid}` docs, custom claims, staff invites.
 - 🟡 Enforcement: the server checks the owner session or gate session on every call, and the rules deny all direct access. There are no per-role rules because there are no roles yet.
 - ❌ Audit log.
@@ -46,7 +46,8 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 
 ## 5. Admin site
 ### 5.1 Auth
-- 🟡 Owner PIN login with a 14-day session and a wrong-PIN lock (5 wrong → 15 min). ❌ email/password staff login, forgot password, role redirect, invites.
+- 🟡 Classic screens: owner PIN login with a 14-day session and a wrong-PIN lock (5 wrong → 15 min).
+- ✅ New admin (`/app`, Phase 1): staff email + password login (Firebase Auth), first owner set up with the owner PIN, forgot password by email, staff invites by email, HttpOnly session cookie (12 h idle, 7 days max), "sign out everywhere" when an account is switched off, limits on wrong tries.
 ### 5.2 Owner dashboard
 - 🟡 Cards for today's check-ins, fees due, this month's collection and unpaid scans today, plus alert bar. ❌ live occupancy, frozen, pending verifications, charts (12-month revenue, method split, new vs lost, peak-hours heatmap), birthdays, lead follow-ups, branch filter.
 - ✅ Members with dues (Fees due list) and "Gayab" (at-risk: no check-in for N days, configurable, default 10).
@@ -72,7 +73,8 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 ### 5.8 Personal training — ❌
 ### 5.9 Classes & scheduling — ❌
 ### 5.10 Workout & diet plans — ❌
-### 5.11 Staff & payroll — ❌
+### 5.11 Staff & payroll
+- ✅ Staff accounts: add by email, role, branches, switch off / on, resend password link (Phase 1). ❌ shifts, payroll, commission.
 ### 5.12 Expenses & P/L — ❌
 ### 5.13 Shop / POS — ❌
 ### 5.14 Equipment — ❌
@@ -84,7 +86,9 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - 🟡 Monthly fees report with totals by method and CSV download. ❌ all other reports, date ranges, PDF.
 ### 5.18 Settings
 - 🟡 Gym name, city, phone, country (PK/IN), reminder days, grace days, gayab days, message templates, plans, gate PIN. ❌ logo/colours, branches, free currency/time zone/language, tax, invoice prefix, payment method list, freeze/no-show/commission rules, waiver, staff, GDPR tools.
-### 5.19 Audit log — ❌
+- ✅ New admin (Phase 1): gym profile, contacts, region presets (PK / IN / EU / other), free currency, number/date format, time zone, calling code, default language, tax %, tax name, tax-inclusive, payment method list, invoice prefix, reminder / grace / gayab / freeze days, brand colour, opening hours, waiver text. Branches (add, edit, close, open again). Saved in `settings/gym` and `branches/*`. The classic screens still read `config/main` until Phase 2.
+### 5.19 Audit log
+- ✅ Every settings, branch and staff change and the first setup is logged in `auditLogs` with who, when and before → after. Owner-only screen with date, type and person filters (Phase 1). Member, payment and check-in actions get logged when those move over in Phase 2.
 
 ## 6. Customer site
 - ❌ 6.1 Public marketing website (home, plans, timetable, trainers, gallery, BMI/calorie tools, trial form, contact, SEO).
@@ -96,13 +100,13 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 ## 8. AI features — ❌
 
 ## 9. Non-functional
-- ❌ i18n (English / Urdu RTL / Hindi).
-- 🟡 Currency and date formatting: own helpers for PK/IN, not `Intl` with free settings.
+- 🟡 i18n: new admin in English / Urdu (RTL) / Hindi ✅. Classic screens English only until Phase 2.
+- 🟡 Currency and date formatting: `Intl` with the gym's own currency, locale and time zone in the new admin ✅; classic screens still use PK/IN helpers.
 - ✅ Responsive: phone-first admin with a drawer menu, tablet/desktop sidebar.
-- 🟡 Empty states, toasts, confirm dialogs ✅. ❌ loading skeletons, error boundaries.
+- ✅ Empty states, toasts, confirm dialogs. Loading skeletons and error boundaries in the new admin.
 - 🟡 Server-side input cleaning on every action ✅ (no zod). ❌ E.164 phone storage (phones are stored as typed; converted for WhatsApp only).
 - 🟡 Reads: whole member list is read per admin load (fine up to the 3,000-member cap). ❌ pagination, counters.
-- ❌ Dark/light toggle (admin is dark only).
+- 🟡 Dark/light toggle in the new admin ✅ (saved per staff account). Classic screens dark only.
 - ✅ Accessibility basics (labels, aria-pressed chips, keyboard, reduced motion).
 - 🟡 Demo data: the browser demo has 28 members. ❌ separate seed script with branches, leads, etc.
 - ✅ Security headers: strict CSP, no inline scripts, X-Frame-Options DENY, camera only on own site.
@@ -122,6 +126,15 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - 🟡 Firestore **writes** are confirmed once the owner signs in and saves Settings.
 - ✅ Leftover Vercel temp env file deleted.
 - Not rotated: `FIREBASE_WEB_API_KEY` (a public project identifier, not a secret) and `FIREBASE_PROJECT_ID`.
+
+## Phase 1 — Foundation (done 2026-12-18, not deployed yet)
+- ✅ Monorepo: npm workspaces, TypeScript strict, ESLint, Vitest. `packages/shared` (types, roles, zod rules, Intl formatting, en/ur/hi texts, API contract), `server/` (Firestore REST store, Firebase Auth, sessions, actions), `api/app.ts` (one endpoint), `apps/admin` (React + Vite, served at `/app`).
+- ✅ Pages: sign in, first owner setup, forgot password, dashboard, gym settings, branches, staff & roles, audit log, my profile. Phone drawer menu, dark/light, Urdu right-to-left.
+- ✅ Checks: `npm run typecheck`, `npm run lint`, 26 tests (`npm test`), `npm run build`. Local run with in-memory data (`npm run dev:api`): setup, wrong PIN, invite, branch, audit, header check, screenshots on desktop, phone and Urdu.
+- ✅ Classic screens (`/`, `/gate`, `/m.html`, `/api/*.js`) unchanged; the build copies them into `dist/` next to `dist/app`.
+- ⏳ Not deployed. Before the live site: a preview deploy to check that Vercel builds `api/app.ts`, then the owner's manual steps below.
+- **Owner's manual steps before the live switch:** Firebase → Authentication → Sign-in method: Email/Password on (already on for the server user). Firebase → Authentication → Settings → Authorized domains: add the live domain (for the reset-password emails). Then open `/app` once and create the owner account with the owner PIN.
+- Deferred to Phase 2: `apps/customer` (Phase 3), moving the classic screens onto the new data (`config/main` → `settings/gym`), Vercel Blob logo upload.
 
 ## 11. Security follow-ups found during this audit
 - ⚠️ The laptop had malware from 4 to 16 December 2026. The live env (`SERVER_PASSWORD`, `ADMIN_PIN`, `FIREBASE_WEB_API_KEY`) was entered on 12 December, and the Vercel CLI login is from then too. **Rotate these before any real gym data goes in.**

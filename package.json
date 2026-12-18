@@ -2,5 +2,34 @@
   "name": "growza-gym",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w apps/admin && node scripts/assemble.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit && npm run typecheck -w apps/admin",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "dev:api": "tsx scripts/dev-server.ts",
+    "dev:admin": "npm run dev -w apps/admin"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.29.0",
+    "@types/node": "^22.15.0",
+    "eslint": "^9.29.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^16.2.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.35.0",
+    "vitest": "^3.2.0"
+  },
+  "dependencies": {
+    "zod": "^3.25.0"
+  }
 }

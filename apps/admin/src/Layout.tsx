@@ -1,0 +1,54 @@
+/** Left sidebar (drawer on phones) + top bar. Menu items appear only when the role allows them. */
+import type { Permission } from '@gym/shared';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useAuth, useSession } from './auth';
+import { useT } from './i18n';
+import { ErrorBoundary } from './ui';
+
+export interface NavItem { to: string; key: string; icon: string; perm?: Permission }
+export const NAV: NavItem[] = [
+  { to: '/', key: 'nav.dashboard', icon: '🏠' },
+  { to: '/settings/gym', key: 'nav.gym', icon: '⚙️', perm: 'settings.view' },
+  { to: '/settings/branches', key: 'nav.branches', icon: '📍', perm: 'settings.view' },
+  { to: '/settings/staff', key: 'nav.staff', icon: '👥', perm: 'staff.view' },
+  { to: '/audit', key: 'nav.audit', icon: '🧾', perm: 'audit.view' },
+  { to: '/profile', key: 'nav.profile', icon: '🙂' }
+];
+
+export function Layout() {
+  const t = useT(), auth = useAuth(), { user, settings } = useSession();
+  const [open, setOpen] = useState(false);
+  const loc = useLocation();
+  useEffect(() => setOpen(false), [loc.pathname]);
+  const items = NAV.filter(n => !n.perm || auth.can(n.perm));
+  const title = t((items.find(n => (n.to === '/' ? loc.pathname === '/' : loc.pathname.startsWith(n.to))) ?? NAV[0]!).key);
+  return (
+    <div className={`shell${open ? ' menu-open' : ''}`}>
+      <a className="skip" href="#main">Skip to content</a>
+      <aside className="side" aria-label={t('nav.menu')}>
+        <div className="brand">{settings.name}</div>
+        <nav>
+          {items.map(n => (
+            <NavLink key={n.to} to={n.to} end={n.to === '/'}><i aria-hidden="true">{n.icon}</i><span>{t(n.key)}</span></NavLink>
+          ))}
+          {auth.can('settings.edit') && <a href="/" className="classic"><i aria-hidden="true">💪</i><span>{t('nav.classic')}</span></a>}
+        </nav>
+        <div className="sfoot">
+          <div className="who"><b>{user.name}</b><small>{t(`role.${user.role}`)}</small></div>
+          <button type="button" className="btn ghost sm" onClick={() => void auth.logout()}>{t('auth.logout')}</button>
+        </div>
+      </aside>
+      <button type="button" className="scrim" aria-label={t('common.close')} onClick={() => setOpen(false)} tabIndex={open ? 0 : -1} />
+      <div className="content">
+        <header className="top">
+          <button type="button" className="menubtn" aria-label={t('nav.menu')} aria-expanded={open} onClick={() => setOpen(o => !o)}>☰</button>
+          <h1>{title}</h1>
+        </header>
+        <main id="main" tabIndex={-1}>
+          <ErrorBoundary message={t('common.error')} retry={t('common.retry')}><Outlet /></ErrorBoundary>
+        </main>
+      </div>
+    </div>
+  );
+}
