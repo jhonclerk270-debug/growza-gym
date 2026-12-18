@@ -1,0 +1,112 @@
+# Feature status — Growza Gym
+
+Audit date: 2026-12-18. Commit audited: `b15632f`.
+
+Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it) · ❌ Not started
+
+## What exists today (short)
+
+| Item | Current state |
+|---|---|
+| Stack | **Vanilla JavaScript**, no framework, no build step, no npm dependencies, no TypeScript. HTML pages: `index.html` (admin), `gate.html` (scanner), `m.html` (member card). |
+| Server | Vercel serverless functions in `api/` (`admin`, `gate`, `member`, `ping`). Region `bom1`. |
+| Database | Firestore through the **REST API** (`api/_lib/fs.js`). The server signs in as **one** Firebase Auth user. Browsers never talk to Firestore directly. |
+| Security rules | `firebase/firestore.rules`: only the server user can read or write (everything else is denied). |
+| Auth | **No staff accounts.** The owner signs in with `ADMIN_PIN` (env). The gate tablet signs in with a 6-digit gate PIN the owner generates. Members have no login: they use a secret card link (`m.html#k=TOKEN`). |
+| Firebase Storage / Cloud Functions | Not used. Blaze plan: **unknown** (the Firebase CLI on this laptop is signed in to a different Google account, so I could not check). |
+| Shared code | `js/core.js` + `js/actions.js` run on the server **and** in the browser demo. |
+| Demo mode | Runs in the browser (`localStorage`) when the server has no env, or with `?demo`. 28 sample members. |
+| Tests | Unit (50) and browser (43) tests exist in the Claude scratchpad, not in the repo. |
+| Deployments | `growza-gym.vercel.app` (demo, no env) and `growza-gym-live.vercel.app` (live, Firebase project `growza-gym-live`). |
+| i18n | ❌ All text is hard-coded English / Roman Urdu. |
+| Lint / build | No `npm run build` or lint exists (nothing to build). |
+
+---
+
+## 1. Structure & markets
+- 🟡 Two sites (Admin + Customer): one app with an admin page, a gate page and a member card page. No marketing website, no member portal.
+- ✅ Shared code in one place (`js/core.js`, `js/actions.js`).
+- 🟡 Configurable currency / timezone / locale: Pakistan and India presets only (currency, phone code, time zone, payment methods). No Europe, no free choice of currency or time zone, no tax/VAT, no language setting.
+
+## 2. Payments
+- 🟡 Record a payment with method **chip buttons**: done. Methods come from the country preset, not an editable "enabled methods" list.
+- ❌ Transaction reference / ID, proof screenshot, notes, receivedBy, branch on a payment.
+- ❌ Partial payments → dues.
+- 🟡 Collection by payment method: the monthly report shows totals per method; no date-range report.
+- ❌ Member-submitted payment flow + Pending Verifications queue.
+
+## 3. Roles & permissions
+- ❌ Owner / Manager / Receptionist / Trainer / Member roles. Today there is one owner PIN plus a gate PIN.
+- ❌ `users/{uid}` docs, custom claims, staff invites.
+- 🟡 Enforcement: the server checks the owner session or gate session on every call, and the rules deny all direct access. There are no per-role rules because there are no roles yet.
+- ❌ Audit log.
+
+## 4. Data model
+- 🟡 See `docs/DATA_MODEL.md`. Collections today: `config`, `members`, `payments`, `checkins`, `alerts`, `secure`, `limits`. Most suggested collections do not exist yet.
+
+## 5. Admin site
+### 5.1 Auth
+- 🟡 Owner PIN login with a 14-day session and a wrong-PIN lock (5 wrong → 15 min). ❌ email/password staff login, forgot password, role redirect, invites.
+### 5.2 Owner dashboard
+- 🟡 Cards for today's check-ins, fees due, this month's collection and unpaid scans today, plus alert bar. ❌ live occupancy, frozen, pending verifications, charts (12-month revenue, method split, new vs lost, peak-hours heatmap), birthdays, lead follow-ups, branch filter.
+- ✅ Members with dues (Fees due list) and "Gayab" (at-risk: no check-in for N days, configurable, default 10).
+### 5.3 Member management
+- 🟡 Add / edit / delete member (name, phone, plan, fee, join date, fee date, note, left). ❌ photo, email, gender, DOB, address, emergency contact, health notes, goal, source, trainer, referral, tags, waiver, consent.
+- 🟡 List with search and filters (status chips) and "show more". ❌ filters by plan / trainer / branch / tags, proper pagination.
+- ❌ Member profile page with tabs.
+- 🟡 Actions: ✅ renew (Take fee), ✅ WhatsApp, ✅ print card with QR, ✅ new QR. ❌ upgrade/downgrade, freeze/unfreeze, cancel (only "left"), transfer branch, assign trainer.
+- 🟡 Bulk: ✅ import from a pasted list (300 at a time). ❌ CSV/Excel file import, export members CSV, bulk message.
+### 5.4 Plans
+- 🟡 Plans with name, months and price (Settings). ❌ admission fee, plan types, discounts / promo codes, "show on website".
+### 5.5 Payments & billing
+- 🟡 Record payment with method chips + WhatsApp receipt. ❌ partial payments, invoices, PDF receipt, pending verifications, dues aging buckets, refunds.
+### 5.6 Check-in / attendance
+- ✅ Camera QR scanner page (BarcodeDetector, falls back to the bundled jsQR), works on a phone or tablet; screen stays awake.
+- ✅ Big green / yellow / red result screen with sound. 🟡 Not a separate locked kiosk mode; no "days left" in the welcome text.
+- ✅ Manual check-in by name or last phone digits.
+- 🟡 Expired members are blocked (red) and the attempt creates a **security alert**. Grace period is configurable. ❌ frozen status.
+- ✅ Signed QR (HMAC token; only its hash is stored; "New QR" revokes the old card). 🟡 Not rotating: a screenshot works until the owner makes a new QR.
+- 🟡 Attendance per day (Attendance tab, pick a day). ❌ per-member calendar, check-out / live occupancy.
+- ❌ Adapter interface for biometric / RFID.
+### 5.7 Leads CRM — ❌
+### 5.8 Personal training — ❌
+### 5.9 Classes & scheduling — ❌
+### 5.10 Workout & diet plans — ❌
+### 5.11 Staff & payroll — ❌
+### 5.12 Expenses & P/L — ❌
+### 5.13 Shop / POS — ❌
+### 5.14 Equipment — ❌
+### 5.15 Communications
+- 🟡 Templates with variables (`{name} {gym} {due} {amount} {days} {link} {method}`) for 4 messages: reminder, receipt, "gayab", welcome. Editable in Settings.
+- 🟡 Sending through `wa.me` click-to-chat ✅; "reminded 2 days ago" is saved on the member. ❌ reminder queue page, message logs, the other default templates, MessagingProvider interface, announcements.
+### 5.16 Referrals — ❌
+### 5.17 Reports & export
+- 🟡 Monthly fees report with totals by method and CSV download. ❌ all other reports, date ranges, PDF.
+### 5.18 Settings
+- 🟡 Gym name, city, phone, country (PK/IN), reminder days, grace days, gayab days, message templates, plans, gate PIN. ❌ logo/colours, branches, free currency/time zone/language, tax, invoice prefix, payment method list, freeze/no-show/commission rules, waiver, staff, GDPR tools.
+### 5.19 Audit log — ❌
+
+## 6. Customer site
+- ❌ 6.1 Public marketing website (home, plans, timetable, trainers, gallery, BMI/calorie tools, trial form, contact, SEO).
+- 🟡 6.2 Member portal: the member card page shows the QR, plan, fee date, status and a 35-day attendance grid. ❌ login, payments, invoices, renew/freeze requests, classes, PT, plans, progress, streaks/badges, referral, notifications, profile, waiver, PWA.
+
+## 7. Automation / scheduled jobs
+- 🟡 Status (ok / soon / grace / expired) is **computed** from the fee date every time, so nothing needs a nightly "mark expired" job. ❌ reminder queue builder, churn score, other daily jobs. No Cloud Functions.
+
+## 8. AI features — ❌
+
+## 9. Non-functional
+- ❌ i18n (English / Urdu RTL / Hindi).
+- 🟡 Currency and date formatting: own helpers for PK/IN, not `Intl` with free settings.
+- ✅ Responsive: phone-first admin with a drawer menu, tablet/desktop sidebar.
+- 🟡 Empty states, toasts, confirm dialogs ✅. ❌ loading skeletons, error boundaries.
+- 🟡 Server-side input cleaning on every action ✅ (no zod). ❌ E.164 phone storage (phones are stored as typed; converted for WhatsApp only).
+- 🟡 Reads: whole member list is read per admin load (fine up to the 3,000-member cap). ❌ pagination, counters.
+- ❌ Dark/light toggle (admin is dark only).
+- ✅ Accessibility basics (labels, aria-pressed chips, keyboard, reduced motion).
+- 🟡 Demo data: the browser demo has 28 members. ❌ separate seed script with branches, leads, etc.
+- ✅ Security headers: strict CSP, no inline scripts, X-Frame-Options DENY, camera only on own site.
+
+## 10. Security follow-ups found during this audit
+- ⚠️ The laptop had malware from 4 to 16 December 2026. The live env (`SERVER_PASSWORD`, `ADMIN_PIN`, `FIREBASE_WEB_API_KEY`) was entered on 12 December, and the Vercel CLI login is from then too. **Rotate these before any real gym data goes in.**
+- `D:\growza-gym\.env.8253f30b772c.tmp.local` is a leftover Vercel CLI file (holds only a `VERCEL_OIDC_TOKEN`). It is git-ignored. Delete it after the Vercel re-login.
