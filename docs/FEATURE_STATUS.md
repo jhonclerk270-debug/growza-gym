@@ -113,6 +113,16 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - **Files & jobs:** stay on the free Firebase plan. Use **Vercel Blob** for photos and payment screenshots, and **Vercel Cron** for daily jobs.
 - **Data access:** keep the current server-gatekeeper model (browsers never touch Firestore; roles are checked in `/api`; rules allow only the server user). Not yet confirmed with the owner.
 
+## Phase 0 — Security (done 2026-12-18)
+- ✅ New `SESSION_SECRET` and `QR_SECRET` (random, set by Claude, never shown). Every old login is signed out.
+- ✅ New `ADMIN_PIN` (set by the owner).
+- ✅ New Firebase server user with a new email and password (set by the owner). The old server user was deleted.
+- ✅ Live Firestore rules updated to the new server UID (deploy copy `growza-gym-live-deploy/firebase/firestore.rules`, published by the owner in the console).
+- ✅ Live site redeployed. Checked: `/api/ping` → live; a fake card → 404 and gate login → "no PIN yet", which means Firestore reads work with the new user.
+- 🟡 Firestore **writes** are confirmed once the owner signs in and saves Settings.
+- ✅ Leftover Vercel temp env file deleted.
+- Not rotated: `FIREBASE_WEB_API_KEY` (a public project identifier, not a secret) and `FIREBASE_PROJECT_ID`.
+
 ## 11. Security follow-ups found during this audit
 - ⚠️ The laptop had malware from 4 to 16 December 2026. The live env (`SERVER_PASSWORD`, `ADMIN_PIN`, `FIREBASE_WEB_API_KEY`) was entered on 12 December, and the Vercel CLI login is from then too. **Rotate these before any real gym data goes in.**
 - `D:\growza-gym\.env.8253f30b772c.tmp.local` is a leftover Vercel CLI file (holds only a `VERCEL_OIDC_TOKEN`). It is git-ignored. Delete it after the Vercel re-login.
