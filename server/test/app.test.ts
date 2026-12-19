@@ -14,7 +14,7 @@ beforeEach(() => {
   store = memoryStore({ 'config/main': { name: 'Iron Fit', city: 'Lahore', country: 'pk', graceDays: 5 } });
   identity = memoryIdentity();
   identity.users.set('server@gym.app', { uid: 'serveruid000', password: 'srv-pass' });
-  deps = { store, identity, sessionSecret: SECRET, adminPin: '482917', serverEmail: 'server@gym.app', configured: true };
+  deps = { store, identity, sessionSecret: SECRET, qrSecret: 'q'.repeat(40), adminPin: '482917', serverEmail: 'server@gym.app', configured: true };
   handler = createHandler(() => deps);
 });
 

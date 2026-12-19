@@ -1,7 +1,45 @@
 /** The contract of POST /api/app {action, ...input}. Browser and server both use these types. */
 import type { z } from 'zod';
-import type { branchSchema, loginSchema, profileSchema, settingsSchema, setupSchema, staffInviteSchema, staffUpdateSchema } from './schemas.js';
-import type { AuditEntry, Branch, GymSettings, StaffView } from './types.js';
+import type { Alert, Checkin, GateColor, Invoice, MemberView, Payment, Plan, Promo, StatusKey } from './members.js';
+import type {
+  branchSchema, cancelSchema, duesSchema, freezeSchema, loginSchema, memberSchema, planSchema, profileSchema, promoSchema, refundSchema,
+  rejectSchema, saleSchema, settingsSchema, setupSchema, staffInviteSchema, staffUpdateSchema, upgradeSchema
+} from './schemas.js';
+import type { AuditEntry, Branch, GymSettings, PaymentMethod, StaffView } from './types.js';
+
+/** One line of the members table (small, so the whole list loads in one go). */
+export interface MemberRow {
+  id: string; code: string; name: string; phone: string; email: string; planId: string; fee: number; joined: string; dueDate: string;
+  status: StatusKey; days: number; dueAmount: number; trainerId: string; branchId: string; tags: string[]; lastIn: number;
+  gayab: boolean; dob: string; visits: number; remindedAt: number;
+}
+/** WhatsApp texts (classic config/main.tpl) */
+export interface Templates { remind: string; receipt: string; gayab: string; welcome: string }
+export interface ImportRow { name: string; phone?: string; email?: string; planId?: string; fee?: number; joined?: string; dueDate?: string; note?: string }
+/** What the gate screen shows after a scan or a desk check-in. */
+export interface GateResult {
+  memberId: string; name: string; code: string; key: StatusKey; color: GateColor; days: number; dueDate: string;
+  dueAmount: number; again: boolean; plan: string; photo: string;
+}
+export interface DueRow { memberId: string; code: string; name: string; phone: string; kind: 'partial' | 'renewal'; amount: number; since: string; days: number; bucket: '0-7' | '8-30' | '30+'; status: StatusKey; remindedAt: number }
+export interface UpgradeQuote { credit: number; price: number; charge: number; extraDays: number; from: string; to: string }
+export interface Dashboard {
+  today: string;
+  money: null | {
+    todayTotal: number; monthTotal: number; duesTotal: number; pendingCount: number;
+    months: { month: string; total: number }[];
+    byMethod: { method: PaymentMethod; total: number }[];
+  };
+  counts: { active: number; expired: number; frozen: number; grace: number; left: number; newThisMonth: number; checkinsToday: number; inside: number };
+  joins: { month: string; joined: number; lost: number }[];
+  /** [weekday 0=Mon..6][hour 0..23] check-ins over the last 4 weeks */
+  heat: number[][];
+  expiring: MemberRow[];
+  dues: DueRow[];
+  gayab: MemberRow[];
+  birthdays: MemberRow[];
+  alerts: Alert[];
+}
 
 /** Everything the admin needs after sign-in. */
 export interface Session { user: StaffView; settings: GymSettings; branches: Branch[] }
@@ -23,6 +61,48 @@ export interface ApiMap {
   'staff.update': [z.input<typeof staffUpdateSchema> & { uid: string }, { user: StaffView }];
   'staff.resend': [{ uid: string }, { ok: true }];
   'audit.list': [{ from?: string; to?: string; uid?: string; type?: string }, { entries: AuditEntry[] }];
+
+  'members.list': [Record<string, never>, { members: MemberRow[]; needCodes: number; templates: Templates }];
+  'members.get': [{ id: string }, { member: MemberView; payments: Payment[]; invoices: Invoice[]; checkins: Checkin[]; photo: string; templates: Templates }];
+  'members.save': [z.input<typeof memberSchema> & { id?: string }, { member: MemberView }];
+  'members.delete': [{ id: string }, { ok: true }];
+  'members.cancel': [z.input<typeof cancelSchema>, { member: MemberView }];
+  'members.restore': [{ memberId: string }, { member: MemberView }];
+  'members.freeze': [z.input<typeof freezeSchema>, { member: MemberView }];
+  'members.unfreeze': [{ memberId: string }, { member: MemberView }];
+  'members.card': [{ id: string }, { token: string }];
+  'members.newCard': [{ id: string }, { token: string }];
+  'members.photo': [{ id: string; dataUrl: string }, { member: MemberView }];
+  'members.import': [{ rows: ImportRow[] }, { count: number }];
+  'members.migrate': [Record<string, never>, { updated: number }];
+  'members.reminded': [{ id: string; kind: keyof Templates }, { member: MemberView }];
+
+  'plans.list': [Record<string, never>, { plans: Plan[] }];
+  'plans.save': [z.input<typeof planSchema> & { id?: string }, { plan: Plan }];
+  'promos.list': [Record<string, never>, { promos: Promo[] }];
+  'promos.save': [z.input<typeof promoSchema>, { promo: Promo }];
+  'promos.check': [{ code: string; planId: string }, { discount: number; valid: boolean }];
+
+  'pay.sale': [z.input<typeof saleSchema>, { member: MemberView; payment: Payment; invoice: Invoice }];
+  'pay.upgradeQuote': [{ memberId: string; planId: string }, { quote: UpgradeQuote }];
+  'pay.upgrade': [z.input<typeof upgradeSchema>, { member: MemberView; payment: Payment; invoice: Invoice }];
+  'pay.dues': [z.input<typeof duesSchema>, { member: MemberView; payment: Payment }];
+  'pay.refund': [z.input<typeof refundSchema>, { member: MemberView; payment: Payment }];
+  'pay.list': [{ from: string; to: string }, { payments: Payment[] }];
+  'pay.duesList': [Record<string, never>, { rows: DueRow[] }];
+  'pay.pending': [Record<string, never>, { payments: Payment[] }];
+  'pay.approve': [{ paymentId: string }, { payment: Payment }];
+  'pay.reject': [z.input<typeof rejectSchema>, { payment: Payment }];
+  'receipt.get': [{ paymentId?: string; invoiceId?: string }, { payment: Payment | null; invoice: Invoice | null; member: { name: string; code: string; phone: string } }];
+
+  'checkin.scan': [{ text: string; branchId?: string; kiosk?: boolean }, { result: GateResult }];
+  'checkin.find': [{ q: string }, { list: { id: string; code: string; name: string; phone: string; color: GateColor; key: StatusKey; days: number }[] }];
+  'checkin.enter': [{ id: string; branchId?: string }, { result: GateResult }];
+  'checkin.day': [{ day?: string }, { day: string; checkins: Checkin[]; inside: number }];
+  'checkin.checkout': [{ id: string }, { checkin: Checkin }];
+  'alerts.list': [Record<string, never>, { alerts: Alert[] }];
+  'alerts.seen': [{ ids?: string[]; all?: boolean }, { seen: string[] }];
+  'dash.summary': [{ branchId?: string }, { dash: Dashboard }];
 }
 export type Action = keyof ApiMap;
 export type ApiInput<A extends Action> = ApiMap[A][0];

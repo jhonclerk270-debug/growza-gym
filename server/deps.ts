@@ -14,6 +14,7 @@ export function liveDeps(): Deps {
     store: firestoreStore({ projectId, apiKey, email, password }),
     identity: firebaseIdentity(apiKey),
     sessionSecret,
+    qrSecret: process.env.QR_SECRET ?? '',
     adminPin: env('ADMIN_PIN'),
     serverEmail: email,
     configured: !!(projectId && apiKey && email && password && sessionSecret.length >= 32)

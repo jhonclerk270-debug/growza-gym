@@ -1,4 +1,5 @@
 export * from './types.js';
+export * from './members.js';
 export * from './regions.js';
 export * from './format.js';
 export * from './roles.js';

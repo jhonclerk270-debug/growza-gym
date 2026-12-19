@@ -1,44 +1,17 @@
 /** Every action of POST /api/app. `perm` is checked before `run`; `public` actions need no session. */
 import { randomBytes, timingSafeEqual, createHash } from 'node:crypto';
-import type { z } from 'zod';
 import {
-  type Action, type AuditEntry, type Branch, type GymSettings, type Permission, type Session, type StaffUser,
-  addDays, assignableRoles, branchSchema, can, canManageStaff, dayIn, dayStart, defaultSettings, firstError, isDay, loginSchema,
-  profileSchema, REGIONS, settingsSchema, setupSchema, staffInviteSchema, staffUpdateSchema
+  type Action, type AuditEntry, type Branch, type GymSettings, type Session, type StaffUser,
+  addDays, assignableRoles, branchSchema, can, canManageStaff, dayIn, dayStart, defaultSettings, isDay, loginSchema,
+  profileSchema, REGIONS, settingsSchema, setupSchema, staffInviteSchema, staffUpdateSchema, zoneOffsetMinutes
 } from '../packages/shared/src/index.js';
+import { type Ctx, type Def, type Deps, type Input, actorOf, parse } from './def.js';
 import { AppError } from './http.js';
-import type { Identity } from './identity.js';
-import { activeOwners, type Actor, audit, clearFailures, countFailure, diff, getSettings, getUser, listBranches, lockedFor, MAIN_BRANCH, newId, slug, staffView } from './repo.js';
+import { OPS } from './ops.js';
+import { activeOwners, audit, clearFailures, countFailure, diff, getSettings, getUser, listBranches, lockedFor, MAIN_BRANCH, newId, slug, staffView } from './repo.js';
 import type { DocStore, Write } from './store.js';
 
-export interface Deps {
-  store: DocStore;
-  identity: Identity;
-  sessionSecret: string;
-  adminPin: string;
-  /** The server's own Firebase login: never allowed as a staff account. */
-  serverEmail: string;
-  configured: boolean;
-}
-
-export interface Ctx {
-  deps: Deps;
-  ip: string;
-  now: number;
-  user: StaffUser | null;
-  /** Start a session for this user (null = sign out). */
-  signIn(user: StaffUser | null): void;
-}
-type Input = Record<string, unknown>;
-interface Def { public?: boolean; perm?: Permission; run(ctx: Ctx, input: Input, user: StaffUser): Promise<unknown> }
-
 /* ---------- helpers ---------- */
-function parse<S extends z.ZodTypeAny>(schema: S, input: unknown): z.output<S> {
-  const r = schema.safeParse(input);
-  if (!r.success) { const e = firstError(r.error); throw new AppError(400, e.key as never, e.field); }
-  return r.data;
-}
-const actorOf = (u: StaffUser): Actor => ({ uid: u.uid, name: u.name, role: u.role });
 const sameText = (a: string, b: string) => {
   const x = createHash('sha256').update(a).digest(), y = createHash('sha256').update(b).digest();
   return timingSafeEqual(x, y);
@@ -54,7 +27,9 @@ async function userByEmail(store: DocStore, email: string) {
 }
 
 /* ---------- actions ---------- */
-export const ACTIONS: Record<Action, Def> = {
+export type { Ctx, Def, Deps, Input };
+
+const PHASE1 = {
   'auth.status': {
     public: true,
     async run(ctx) {
@@ -158,6 +133,7 @@ export const ACTIONS: Record<Action, Def> = {
       const before = await getSettings(ctx.deps.store);
       const next: GymSettings = { ...before, ...f, updatedAt: ctx.now };
       await ctx.deps.store.set('settings/gym', next);
+      await mirrorClassicSettings(ctx.deps.store, next, ctx.now);
       const changes = diff(before, next, Object.keys(f) as (keyof GymSettings)[]);
       if (Object.keys(changes).length) await audit(ctx.deps.store, actorOf(me), { action: 'settings.update', targetType: 'settings', targetId: 'gym', branchId: '', summary: `Settings changed: ${Object.keys(changes).join(', ')}`, changes, at: ctx.now });
       return { settings: next };
@@ -285,7 +261,19 @@ export const ACTIONS: Record<Action, Def> = {
       return { entries };
     }
   }
-};
+} satisfies Partial<Record<Action, Def>>;
+
+export const ACTIONS: Record<Action, Def> = { ...PHASE1, ...OPS } satisfies Record<Action, Def>;
+
+/** The classic screens (gate, member card, old admin) read config/main: keep its shared fields in step. */
+async function mirrorClassicSettings(store: DocStore, s: GymSettings, now: number) {
+  await store.mutate<Record<string, unknown>>('config/main', cur => ({
+    data: {
+      ...(cur ?? {}), name: s.name, city: s.city, phone: s.phone, country: s.region === 'in' ? 'in' : 'pk', tz: zoneOffsetMinutes(s.timeZone, now),
+      soonDays: Math.min(15, s.soonDays), graceDays: Math.min(30, s.graceDays), gayabDays: Math.min(60, Math.max(3, s.gayabDays))
+    }
+  }));
+}
 
 /** Branch ids must exist, and a manager may only use their own branches. */
 async function checkBranches(store: DocStore, me: StaffUser, ids: string[]) {

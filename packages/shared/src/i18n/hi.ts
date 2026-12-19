@@ -1,7 +1,10 @@
 import type { Messages } from './en.js';
+import type { p2en } from './p2.en.js';
 
 /** हिन्दी */
-export const hi: Messages = {
+import { p2hi } from './p2.hi.js';
+
+const core: Omit<Messages, keyof typeof p2en> = {
   'app.name': 'जिम एडमिन',
   'common.save': 'सेव करें',
   'common.saving': 'सेव हो रहा है…',
@@ -187,3 +190,5 @@ export const hi: Messages = {
   'error.setupDone': 'इस जिम का मालिक पहले से है। साइन इन करें।',
   'error.wrongPin': 'ओनर PIN गलत है।'
 };
+
+export const hi: Messages = { ...core, ...p2hi };

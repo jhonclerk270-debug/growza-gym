@@ -14,7 +14,7 @@ const pin = String(100000 + (randomBytes(4).readUInt32BE() % 900000));
 const identity = memoryIdentity();
 identity.users.set('server@local.test', { uid: 'serveruid000', password: 'x' });
 // One store for the whole run (createHandler calls getDeps on every request).
-const deps = { store: memoryStore(), identity, sessionSecret: randomBytes(32).toString('hex'), adminPin: pin, serverEmail: 'server@local.test', configured: true };
+const deps = { store: memoryStore(), identity, sessionSecret: randomBytes(32).toString('hex'), qrSecret: randomBytes(32).toString('hex'), adminPin: pin, serverEmail: 'server@local.test', configured: true };
 const api = createHandler(() => deps);
 
 const dist = join(import.meta.dirname, '..', 'dist');

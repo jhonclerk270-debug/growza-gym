@@ -75,6 +75,10 @@ export interface GymSettings {
   taxInclusive: boolean;
   paymentMethods: PaymentMethod[];
   invoicePrefix: string;
+  /** Member numbers look like GYM-0001 */
+  memberPrefix: string;
+  /** Accept printed (non-rotating) QR cards at the gate. Off = only the live code in the member portal works. */
+  staticCards: boolean;
   soonDays: number;
   graceDays: number;
   gayabDays: number;

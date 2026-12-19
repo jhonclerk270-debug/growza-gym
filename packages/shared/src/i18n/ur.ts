@@ -1,7 +1,10 @@
 import type { Messages } from './en.js';
+import type { p2en } from './p2.en.js';
 
 /** اردو (right to left) */
-export const ur: Messages = {
+import { p2ur } from './p2.ur.js';
+
+const core: Omit<Messages, keyof typeof p2en> = {
   'app.name': 'جم ایڈمن',
   'common.save': 'محفوظ کریں',
   'common.saving': 'محفوظ ہو رہا ہے…',
@@ -187,3 +190,5 @@ export const ur: Messages = {
   'error.setupDone': 'اس جم کا مالک پہلے سے موجود ہے۔ سائن ان کریں۔',
   'error.wrongPin': 'اونر PIN غلط ہے۔'
 };
+
+export const ur: Messages = { ...core, ...p2ur };
