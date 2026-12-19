@@ -59,7 +59,7 @@ const core = {
   'nav.menu': 'Menu',
 
   'dash.welcome': 'Welcome, {name}',
-  'dash.phaseNote': 'The new admin is being built step by step. Members, fees, check-in and security alerts still run in the classic screens below.',
+  'dash.phaseNote': 'The old screens (PIN panel and gate) still work alongside this one.',
   'dash.openClassic': 'Open members & fees',
   'dash.openGate': 'Open gate scanner',
 

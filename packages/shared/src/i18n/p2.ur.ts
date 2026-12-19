@@ -378,5 +378,12 @@ export const p2ur: Record<keyof typeof p2en, string> = {
 
   'settings.memberPrefix': 'ممبر نمبر کا آغاز',
   'settings.staticCards': 'گیٹ پر پرنٹ شدہ QR کارڈ قبول کریں',
-  'settings.staticCardsHelp': 'بند = صرف ممبر ایپ کا لائیو کوڈ چلے گا (اسکرین شاٹ کام نہیں کریں گے)۔'
+  'settings.staticCardsHelp': 'بند = صرف ممبر ایپ کا لائیو کوڈ چلے گا (اسکرین شاٹ کام نہیں کریں گے)۔',
+  'dash.table': "ٹیبل میں دکھائیں",
+  'dash.month': "مہینہ",
+  'dash.hour': "گھنٹہ",
+  'dash.count': "چیک اِن",
+  'dash.amount': "رقم",
+  'dash.method': "طریقہ",
+  'dash.atRiskDays': "{n} دن سے نہیں آئے"
 };

@@ -378,5 +378,12 @@ export const p2hi: Record<keyof typeof p2en, string> = {
 
   'settings.memberPrefix': 'मेंबर नंबर की शुरुआत',
   'settings.staticCards': 'गेट पर प्रिंटेड QR कार्ड स्वीकार करें',
-  'settings.staticCardsHelp': 'बंद = सिर्फ़ मेंबर ऐप का लाइव कोड चलेगा (स्क्रीनशॉट काम नहीं करेंगे)।'
+  'settings.staticCardsHelp': 'बंद = सिर्फ़ मेंबर ऐप का लाइव कोड चलेगा (स्क्रीनशॉट काम नहीं करेंगे)।',
+  'dash.table': "टेबल में दिखाएँ",
+  'dash.month': "महीना",
+  'dash.hour': "घंटा",
+  'dash.count': "चेक-इन",
+  'dash.amount': "रकम",
+  'dash.method': "तरीका",
+  'dash.atRiskDays': "{n} दिन से नहीं आए"
 };

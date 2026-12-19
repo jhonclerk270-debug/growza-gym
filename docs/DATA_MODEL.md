@@ -60,8 +60,29 @@ Queried by `day >=`, `seen ==`, `memberId ==`.
 ### `limits/ip_{hash}` — wrong-PIN counter per network + role
 `{ windowStartMs, count, blockedUntilMs }`
 
+## Added in Phase 2 (2026-12-19) — nothing renamed or deleted
+
+All written only by the server (`/api/app`). Classic code ignores the new fields.
+
+### New fields on old collections
+- `members`: `code` (GYM-0001), `branchId`, `phoneE164`, `email`, `gender`, `dob`, `address`, `emergencyName/Phone`, `health`, `goal`, `source`, `trainerId`, `tags[]`, `dueAmount` + `dueSince` (part-paid fee), `periodFrom`, `freeze {from,to,reason}`, `freezeHistory[]`, `cancelledAt`, `cancelReason`, `waiverSigned`, `consentWhatsapp`, `hasPhoto`, `updatedAt`. `dueDate` stays the fee date; a freeze moves it forward by the frozen days.
+- `payments`: `kind` (membership / admission / dues / upgrade / refund), `status` (completed / pending_verification / rejected), `planId`, `reference`, `notes`, `receivedBy`, `receivedByName`, `branchId`, `invoiceId`, `invoiceNo`, `dueAfter`, `rejectReason`, `verifiedBy/At`, `refundOf`. Old payments without `status` count as completed. A refund is a payment with a negative amount.
+- `checkins`: `allowed`, `denyReason`, `branchId`, `by`, `checkoutAt`; `how` can also be `kiosk` or `desk`.
+- `settings/gym`: `memberPrefix` (default GYM-), `staticCards` (default on: printed QR cards work).
+
+### New collections
+- `plans/{id}` — `{ id, name, months | days, price, admissionFee, type, hours, description, visibleOnWebsite, active, order }`. Filled from `config/plans` on the first save; every save is copied back to `config/plans` (day plans are rounded to months there).
+- `promos/{CODE}` — `{ code, kind: percent | flat, value, active, validTo, maxUses, uses, planIds[], createdAt, updatedAt }`.
+- `invoices/{id}` — `{ id, number INV-00001, memberId, memberName, memberCode, branchId, day, at, items[{label, amount}], subtotal, discount, discountLabel, tax, taxPercent, taxLabel, taxInclusive, total, paid, due, paymentIds[], by, byName }`. A later payment on the same member first pays off open invoices.
+- `memberPhotos/{memberId}` — `{ dataUrl }`, a JPEG of at most 360 px (about 30 KB). Kept apart so the member list stays small.
+- `counters/{member|invoice}` — `{ n }`, next number.
+- `stats/m-YYYY-MM` (`mmonth`, collection per month) and `stats/d-YYYY-MM-DD` (`dday`, check-ins per weekday/hour) — cached sums for the dashboard; past months and days are written once, the current ones are always counted fresh.
+
+### Migration
+- `members.migrate` (button on the Members page, owner/manager): gives older members a member number, `branchId: main`, `phoneE164` and `dueAmount: 0`, 300 at a time. Safe to run again. Nothing is deleted.
+
 ## Indexes
-Every query uses one field only, so Firestore's automatic single-field indexes are enough. There is no `firestore.indexes.json` yet.
+Every query (Phase 2 included) filters on one field only, so Firestore's automatic single-field indexes are enough. There is no `firestore.indexes.json` yet.
 
 ## Mapping to the suggested model (prompt section 4)
 

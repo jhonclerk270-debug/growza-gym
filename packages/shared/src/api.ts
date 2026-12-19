@@ -62,6 +62,7 @@ export interface ApiMap {
   'staff.resend': [{ uid: string }, { ok: true }];
   'audit.list': [{ from?: string; to?: string; uid?: string; type?: string }, { entries: AuditEntry[] }];
 
+  'staff.trainers': [Record<string, never>, { trainers: { uid: string; name: string; branchIds: string[] }[] }];
   'members.list': [Record<string, never>, { members: MemberRow[]; needCodes: number; templates: Templates }];
   'members.get': [{ id: string }, { member: MemberView; payments: Payment[]; invoices: Invoice[]; checkins: Checkin[]; photo: string; templates: Templates }];
   'members.save': [z.input<typeof memberSchema> & { id?: string }, { member: MemberView }];
@@ -73,7 +74,7 @@ export interface ApiMap {
   'members.card': [{ id: string }, { token: string }];
   'members.newCard': [{ id: string }, { token: string }];
   'members.photo': [{ id: string; dataUrl: string }, { member: MemberView }];
-  'members.import': [{ rows: ImportRow[] }, { count: number }];
+  'members.import': [{ rows: ImportRow[]; branchId?: string }, { count: number }];
   'members.migrate': [Record<string, never>, { updated: number }];
   'members.reminded': [{ id: string; kind: keyof Templates }, { member: MemberView }];
 
@@ -102,7 +103,7 @@ export interface ApiMap {
   'checkin.checkout': [{ id: string }, { checkin: Checkin }];
   'alerts.list': [Record<string, never>, { alerts: Alert[] }];
   'alerts.seen': [{ ids?: string[]; all?: boolean }, { seen: string[] }];
-  'dash.summary': [{ branchId?: string }, { dash: Dashboard }];
+  'dash.summary': [{ branchId?: string; fresh?: boolean }, { dash: Dashboard }];
 }
 export type Action = keyof ApiMap;
 export type ApiInput<A extends Action> = ApiMap[A][0];

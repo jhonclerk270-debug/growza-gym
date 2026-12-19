@@ -376,5 +376,12 @@ export const p2en = {
 
   'settings.memberPrefix': 'Member number prefix',
   'settings.staticCards': 'Accept printed QR cards at the gate',
-  'settings.staticCardsHelp': 'Off = only the live code from the member app works (screenshots stop working).'
+  'settings.staticCardsHelp': 'Off = only the live code from the member app works (screenshots stop working).',
+  'dash.table': "Show as table",
+  'dash.month': "Month",
+  'dash.hour': "Hour",
+  'dash.count': "Check-ins",
+  'dash.amount': "Amount",
+  'dash.method': "Method",
+  'dash.atRiskDays': "{n} days away"
 } as const;

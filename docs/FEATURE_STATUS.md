@@ -1,6 +1,6 @@
 # Feature status — Growza Gym
 
-Audit date: 2026-12-18. Commit audited: `b15632f`.
+Audit date: 2026-12-18. Commit audited: `b15632f`. Updated after Phase 2 on 2026-12-19 (items marked **(P2)** are in the new admin at `/app`).
 
 Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it) · ❌ Not started
 
@@ -29,6 +29,7 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - 🟡 Configurable currency / timezone / locale: Pakistan and India presets only (currency, phone code, time zone, payment methods). No Europe, no free choice of currency or time zone, no tax/VAT, no language setting.
 
 ## 2. Payments
+- ✅ **(P2)** Method chip buttons from the gym's own method list; reference / transaction ID, notes, received-by, branch, invoice on every payment; partial payments go to dues; payments report with any date range, totals by method and CSV; pending verification queue (approve / reject with a reason); refunds (owner + manager). ❌ Member-side "I paid" form and proof screenshot upload (Phase 3, member portal).
 - 🟡 Record a payment with method **chip buttons**: done. Methods come from the country preset, not an editable "enabled methods" list.
 - ❌ Transaction reference / ID, proof screenshot, notes, receivedBy, branch on a payment.
 - ❌ Partial payments → dues.
@@ -49,19 +50,24 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - 🟡 Classic screens: owner PIN login with a 14-day session and a wrong-PIN lock (5 wrong → 15 min).
 - ✅ New admin (`/app`, Phase 1): staff email + password login (Firebase Auth), first owner set up with the owner PIN, forgot password by email, staff invites by email, HttpOnly session cookie (12 h idle, 7 days max), "sign out everywhere" when an account is switched off, limits on wrong tries.
 ### 5.2 Owner dashboard
+- ✅ **(P2)** KPI tiles (today, this month, dues, payments to check, active, new, expired, frozen, check-ins, inside now), 12-month collection, new vs lost, method split, busy-hours heatmap (each chart has a hover tooltip and a table view), fees due in 7 days, dues, not coming lately, birthdays, new alerts, branch filter. ❌ lead follow-ups (Phase 4).
 - 🟡 Cards for today's check-ins, fees due, this month's collection and unpaid scans today, plus alert bar. ❌ live occupancy, frozen, pending verifications, charts (12-month revenue, method split, new vs lost, peak-hours heatmap), birthdays, lead follow-ups, branch filter.
 - ✅ Members with dues (Fees due list) and "Gayab" (at-risk: no check-in for N days, configurable, default 10).
 ### 5.3 Member management
+- ✅ **(P2)** Full member form (photo, email, gender, DOB, address, emergency contact, health notes, goal, source, trainer, tags, waiver, WhatsApp consent, branch), member number `GYM-0001`, list with search, status / plan / tag / dues / soon / gayab filters, pages of 25, CSV import and export, profile with tabs (overview, payments & invoices, attendance calendar, freezes), renew, upgrade/downgrade with pro-rated credit, freeze / unfreeze, cancel / restore, new QR, printable ID card, WhatsApp. ❌ bulk message (Phase 4), transfer branch button (edit the branch in the form for now).
 - 🟡 Add / edit / delete member (name, phone, plan, fee, join date, fee date, note, left). ❌ photo, email, gender, DOB, address, emergency contact, health notes, goal, source, trainer, referral, tags, waiver, consent.
 - 🟡 List with search and filters (status chips) and "show more". ❌ filters by plan / trainer / branch / tags, proper pagination.
 - ❌ Member profile page with tabs.
-- 🟡 Actions: ✅ renew (Take fee), ✅ WhatsApp, ✅ print card with QR, ✅ new QR. ❌ upgrade/downgrade, freeze/unfreeze, cancel (only "left"), transfer branch, assign trainer.
+- 🟡 Classic screens: renew (Take fee), WhatsApp, print card with QR, new QR. The rest is in the new admin (above).
 - 🟡 Bulk: ✅ import from a pasted list (300 at a time). ❌ CSV/Excel file import, export members CSV, bulk message.
 ### 5.4 Plans
+- ✅ **(P2)** Plans by months or days, price, admission fee, type, hours, description, show on website, on/off, order. Promo codes (% or amount off, last day, most uses, only for some plans). Plans are mirrored back to `config/plans` so the classic screens keep working.
 - 🟡 Plans with name, months and price (Settings). ❌ admission fee, plan types, discounts / promo codes, "show on website".
 ### 5.5 Payments & billing
+- ✅ **(P2)** Partial payments, invoices `INV-00001` with tax (inclusive / exclusive), discount and promo, printable receipt / invoice page (print or save as PDF), WhatsApp receipt, dues list with ageing buckets (0-7, 8-30, 30+), verifications, refunds.
 - 🟡 Record payment with method chips + WhatsApp receipt. ❌ partial payments, invoices, PDF receipt, pending verifications, dues aging buckets, refunds.
 ### 5.6 Check-in / attendance
+- ✅ **(P2)** Desk check-in page: camera scan, search by name / number / last 4 phone digits, today's list with "left" (check-out) and live inside count, any past day. Full-screen kiosk (`/app/kiosk`) with big green / yellow / red, photo, days left, sound, screen kept awake. Frozen and cancelled members are stopped. Rotating QR codes (30 s) are ready on the server; a setting turns printed cards off once the member app shows the live code (Phase 3). Adapter interface `CheckinDevice` for biometric / RFID. Security alerts page.
 - ✅ Camera QR scanner page (BarcodeDetector, falls back to the bundled jsQR), works on a phone or tablet; screen stays awake.
 - ✅ Big green / yellow / red result screen with sound. 🟡 Not a separate locked kiosk mode; no "days left" in the welcome text.
 - ✅ Manual check-in by name or last phone digits.
@@ -127,7 +133,7 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - ✅ Leftover Vercel temp env file deleted.
 - Not rotated: `FIREBASE_WEB_API_KEY` (a public project identifier, not a secret) and `FIREBASE_PROJECT_ID`.
 
-## Phase 1 — Foundation (done 2026-12-18, not deployed yet)
+## Phase 1 — Foundation (done 2026-12-18, live since 2026-12-19)
 - ✅ Monorepo: npm workspaces, TypeScript strict, ESLint, Vitest. `packages/shared` (types, roles, zod rules, Intl formatting, en/ur/hi texts, API contract), `server/` (Firestore REST store, Firebase Auth, sessions, actions), `api/app.ts` (one endpoint), `apps/admin` (React + Vite, served at `/app`).
 - ✅ Pages: sign in, first owner setup, forgot password, dashboard, gym settings, branches, staff & roles, audit log, my profile. Phone drawer menu, dark/light, Urdu right-to-left.
 - ✅ Checks: `npm run typecheck`, `npm run lint`, 26 tests (`npm test`), `npm run build`. Local run with in-memory data (`npm run dev:api`): setup, wrong PIN, invite, branch, audit, header check, screenshots on desktop, phone and Urdu.
@@ -135,6 +141,15 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - ⏳ Not deployed. Before the live site: a preview deploy to check that Vercel builds `api/app.ts`, then the owner's manual steps below.
 - **Owner's manual steps before the live switch:** Firebase → Authentication → Sign-in method: Email/Password on (already on for the server user). Firebase → Authentication → Settings → Authorized domains: add the live domain (for the reset-password emails). Then open `/app` once and create the owner account with the owner PIN.
 - Deferred to Phase 2: `apps/customer` (Phase 3), moving the classic screens onto the new data (`config/main` → `settings/gym`), Vercel Blob logo upload.
+
+## Phase 2 — Core operations (done 2026-12-19, not deployed yet)
+- ✅ Server: members, plans, promos, sales / upgrades / dues / refunds / verifications, invoices, receipts, check-in (QR, kiosk, desk), check-out, alerts, dashboard. All on `/api/app` with role checks and audit logs. New permissions `plans.manage` and `payments.refund` (owner + manager).
+- ✅ Admin pages: Dashboard, Check-in, Kiosk, Members, Member profile, Payments, Dues, Payment checks, Security alerts, Plans & offers, Receipt. Settings got `memberPrefix` and `staticCards`. English / Urdu / Hindi.
+- ✅ Same data as the classic screens: members, payments, checkins and alerts are shared, so the PIN panel and `/gate` keep working side by side. Settings and plans saved in the new admin are copied back to `config/main` and `config/plans`.
+- ✅ Checks: `npm run typecheck`, `npm run lint`, 45 tests, `npm run build` (pages load on demand; jsQR only when the camera needs it). Local run with in-memory data: seeded plans, members, sales and check-ins; screenshots of every page on desktop, phone, light mode and Urdu; no browser errors.
+- ⏳ Not deployed. **Owner's steps after deploy:** open `/app` → Members → press **"Give them numbers"** on the yellow note once (older members get `GYM-0001…` and the main branch). Check the plans in Plans & offers (they are copied from the classic plans on first save).
+- Decision: member photos are small JPEGs (about 30 KB) stored in `memberPhotos/{id}` in Firestore, not Vercel Blob, so no new service or token is needed. Payment screenshots (Phase 3) will need Blob.
+- Known: during a freeze the classic `/gate` still shows green (the fee date was moved forward). The new check-in and kiosk show "frozen".
 
 ## 11. Security follow-ups found during this audit
 - ⚠️ The laptop had malware from 4 to 16 December 2026. The live env (`SERVER_PASSWORD`, `ADMIN_PIN`, `FIREBASE_WEB_API_KEY`) was entered on 12 December, and the Vercel CLI login is from then too. **Rotate these before any real gym data goes in.**

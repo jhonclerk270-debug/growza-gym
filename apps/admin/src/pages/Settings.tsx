@@ -98,6 +98,8 @@ export function SettingsPage() {
           <TextField {...tf} name="graceDays" label={t('settings.graceDays')} type="number" min={0} max={30} />
           <TextField {...tf} name="gayabDays" label={t('settings.gayabDays')} type="number" min={3} max={60} />
           <TextField {...tf} name="maxFreezeDays" label={t('settings.maxFreezeDays')} type="number" min={0} max={365} />
+          <TextField {...tf} name="memberPrefix" label={t('settings.memberPrefix')} maxLength={10} />
+          <label className="check"><input type="checkbox" checked={f.form.staticCards} onChange={e => f.set('staticCards', e.target.checked)} /> <span>{t('settings.staticCards')}<small className="block muted">{t('settings.staticCardsHelp')}</small></span></label>
         </section>
 
         <section className="card grid2">

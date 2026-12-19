@@ -62,7 +62,7 @@ const core: Omit<Messages, keyof typeof p2en> = {
   'nav.menu': 'مینو',
 
   'dash.welcome': 'خوش آمدید، {name}',
-  'dash.phaseNote': 'نیا ایڈمن مرحلہ وار بن رہا ہے۔ ممبرز، فیس، چیک اِن اور سیکیورٹی الرٹس ابھی نیچے والی کلاسک اسکرینز میں ہیں۔',
+  'dash.phaseNote': 'پرانی اسکرینز (PIN پینل اور گیٹ) بھی ساتھ ساتھ چلتی رہیں گی۔',
   'dash.openClassic': 'ممبرز اور فیس کھولیں',
   'dash.openGate': 'گیٹ اسکینر کھولیں',
 

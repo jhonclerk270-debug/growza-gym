@@ -62,7 +62,7 @@ const core: Omit<Messages, keyof typeof p2en> = {
   'nav.menu': 'मेन्यू',
 
   'dash.welcome': 'स्वागत है, {name}',
-  'dash.phaseNote': 'नया एडमिन चरणों में बन रहा है। मेंबर, फीस, चेक-इन और सिक्योरिटी अलर्ट अभी नीचे वाली क्लासिक स्क्रीन में हैं।',
+  'dash.phaseNote': 'पुरानी स्क्रीन (PIN पैनल और गेट) भी साथ-साथ चलती रहेंगी।',
   'dash.openClassic': 'मेंबर और फीस खोलें',
   'dash.openGate': 'गेट स्कैनर खोलें',
 

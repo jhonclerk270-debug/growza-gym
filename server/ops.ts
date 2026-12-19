@@ -175,6 +175,15 @@ const MEMBER_FIELDS = ['name', 'phone', 'email', 'gender', 'dob', 'address', 'em
 
 /* ---------- actions ---------- */
 const MEMBER_OPS = {
+  /** Active trainers (for the member form), without needing the staff screen's rights. */
+  'staff.trainers': {
+    perm: 'members.view',
+    async run(ctx, _i, me) {
+      const all = (await ctx.deps.store.query<StaffUser>('users', { where: [['role', '==', 'trainer']] })).map(d => d.data);
+      return { trainers: all.filter(u => u.active && (me.role === 'owner' || u.branchIds.some(b => me.branchIds.includes(b)))).map(u => ({ uid: u.uid, name: u.name, branchIds: u.branchIds })) };
+    }
+  },
+
   'members.list': {
     perm: 'members.view',
     async run(ctx, _i, me) {
