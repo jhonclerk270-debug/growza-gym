@@ -60,6 +60,9 @@ export function useAuth(): Auth {
   if (!v) throw new Error('AuthProvider missing');
   return v;
 }
+/** The staff session, or null (also outside the admin, e.g. on the check-in screen). */
+export const useMaybeSession = (): Session | null => useContext(Ctx)?.session ?? null;
+
 /** The signed-in session (only use inside signed-in pages). */
 export function useSession(): Session {
   const s = useAuth().session;

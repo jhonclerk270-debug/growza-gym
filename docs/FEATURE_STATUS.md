@@ -67,7 +67,8 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - ✅ **(P2)** Partial payments, invoices `INV-00001` with tax (inclusive / exclusive), discount and promo, printable receipt / invoice page (print or save as PDF), WhatsApp receipt, dues list with ageing buckets (0-7, 8-30, 30+), verifications, refunds.
 - 🟡 Record payment with method chips + WhatsApp receipt. ❌ partial payments, invoices, PDF receipt, pending verifications, dues aging buckets, refunds.
 ### 5.6 Check-in / attendance
-- ✅ **(P2)** Desk check-in page: camera scan, search by name / number / last 4 phone digits, today's list with "left" (check-out) and live inside count, any past day. Full-screen kiosk (`/app/kiosk`) with big green / yellow / red, photo, days left, sound, screen kept awake. Frozen and cancelled members are stopped. Rotating QR codes (30 s) are ready on the server; a setting turns printed cards off once the member app shows the live code (Phase 3). Adapter interface `CheckinDevice` for biometric / RFID. Security alerts page.
+- ✅ **(P2b)** Check-in is a **separate page, `/checkin`**, outside the admin. It opens with its own 6-digit check-in PIN (made by the owner/manager in Admin → Check-in screen, same PIN as the classic `/gate`), and the server lets it call only the check-in actions: no money, fees owed, sales, reports, members list or settings. A new PIN or "Turn off" signs every tablet out. 5 wrong PINs lock it for 15 minutes.
+- ✅ **(P2)** Desk check-in view: camera scan, search by name / number / last 4 phone digits, today's list with "left" (check-out) and live inside count, any past day. Full-screen kiosk (`/app/kiosk`) with big green / yellow / red, photo, days left, sound, screen kept awake. Frozen and cancelled members are stopped. Rotating QR codes (30 s) are ready on the server; a setting turns printed cards off once the member app shows the live code (Phase 3). Adapter interface `CheckinDevice` for biometric / RFID. Security alerts page.
 - ✅ Camera QR scanner page (BarcodeDetector, falls back to the bundled jsQR), works on a phone or tablet; screen stays awake.
 - ✅ Big green / yellow / red result screen with sound. 🟡 Not a separate locked kiosk mode; no "days left" in the welcome text.
 - ✅ Manual check-in by name or last phone digits.
@@ -150,6 +151,12 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - ✅ Deployed to growza-gym-live on 2026-12-19 (pages, API guard, on-demand page files and camera policy checked). **Owner's steps:** open `/app` → Members → press **"Give them numbers"** on the yellow note once (older members get `GYM-0001…` and the main branch). Check the plans in Plans & offers (they are copied from the classic plans on first save).
 - Decision: member photos are small JPEGs (about 30 KB) stored in `memberPhotos/{id}` in Firestore, not Vercel Blob, so no new service or token is needed. Payment screenshots (Phase 3) will need Blob.
 - Known: during a freeze the classic `/gate` still shows green (the fee date was moved forward). The new check-in and kiosk show "frozen".
+
+## Phase 2b — Check-in screen moved out of the admin (2026-12-19, owner's request)
+- Why: the admin holds money and sales; the entrance tablet should not. Same idea as the staff screens of the café app (each screen has its own PIN and can do only its own job).
+- `/checkin`: separate page (its own bundle), PIN sign-in, desk view (camera, search, today's list, check-out) and kiosk view. Cookie `gym_gate` (HttpOnly, 90 days, ends when the PIN changes). The amount a member owes is hidden on this screen; it says "fees due, pay at the desk".
+- Admin: the Check-in and Kiosk pages are gone from the menu; new **Check-in screen** page (owner + manager) shows the PIN, makes a new PIN, turns it off, and shows the address with a QR code. Security alerts and attendance stay in the admin.
+- Server: actions `gate.status / login / logout / info / newPin / off`; check-in actions are marked `gate: true`. 5 new tests (50 in all).
 
 ## 11. Security follow-ups found during this audit
 - ⚠️ The laptop had malware from 4 to 16 December 2026. The live env (`SERVER_PASSWORD`, `ADMIN_PIN`, `FIREBASE_WEB_API_KEY`) was entered on 12 December, and the Vercel CLI login is from then too. **Rotate these before any real gym data goes in.**

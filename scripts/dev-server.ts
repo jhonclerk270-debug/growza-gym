@@ -24,6 +24,7 @@ createServer((req, res) => {
   const url = new URL(req.url ?? '/', 'http://localhost');
   // Browsers accept "Secure" cookies on http://localhost, so sign-in works here too.
   if (url.pathname === '/api/app') return void api(req, res);
+  if (url.pathname === '/checkin') url.pathname = '/app/checkin.html'; // same as the vercel.json rewrite
   let file = normalize(join(dist, decodeURIComponent(url.pathname)));
   if (!file.startsWith(dist)) { res.statusCode = 403; return res.end(); }
   if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');

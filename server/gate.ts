@@ -184,10 +184,14 @@ async function buildDashboard(ctx: Ctx, me: StaffUser, branchWanted: string): Pr
   };
 }
 
+/** The check-in screen never sees money: it only says "fees due, pay at the desk". */
+const forScreen = (ctx: Ctx, r: GateResult): GateResult => (ctx.gateDevice ? { ...r, dueAmount: 0 } : r);
+
 /* ---------- actions ---------- */
 export const GATE_OPS = {
   'checkin.scan': {
     perm: 'checkin.use',
+    gate: true,
     async run(ctx, input, me) {
       const { store, qrSecret } = ctx.deps;
       const s = await getSettings(store);
@@ -195,13 +199,14 @@ export const GATE_OPS = {
       if (hit === 'old') throw new AppError(400, 'gate.oldCode');
       if (hit === 'static') throw new AppError(400, 'gate.staticOff');
       if (!hit) throw new AppError(404, 'gate.unknownCard');
-      return { result: await enter(ctx, me, s, hit.id, input.kiosk === true ? 'kiosk' : 'qr', pickBranch(me, input.branchId)) };
+      return { result: forScreen(ctx, await enter(ctx, me, s, hit.id, input.kiosk === true ? 'kiosk' : 'qr', pickBranch(me, input.branchId))) };
     }
   },
 
   /** Search by name, member number or the last digits of the phone (members without their card). */
   'checkin.find': {
     perm: 'checkin.use',
+    gate: true,
     async run(ctx, input, me) {
       const { store } = ctx.deps;
       const q = String(input.q ?? '').trim().toLowerCase().slice(0, 60);
@@ -218,15 +223,17 @@ export const GATE_OPS = {
 
   'checkin.enter': {
     perm: 'checkin.use',
+    gate: true,
     async run(ctx, input, me) {
       const { store } = ctx.deps;
       const m = await memberFor(store, me, input.id);
-      return { result: await enter(ctx, me, await getSettings(store), m.id, 'desk', pickBranch(me, input.branchId)) };
+      return { result: forScreen(ctx, await enter(ctx, me, await getSettings(store), m.id, 'desk', pickBranch(me, input.branchId))) };
     }
   },
 
   'checkin.day': {
     perm: 'checkin.use',
+    gate: true,
     async run(ctx, input, me) {
       const { store } = ctx.deps;
       const s = await getSettings(store), cur = today(s, ctx.now);
@@ -238,6 +245,7 @@ export const GATE_OPS = {
 
   'checkin.checkout': {
     perm: 'checkin.use',
+    gate: true,
     async run(ctx, input, me) {
       const id = String(input.id ?? '');
       const [day = '', mid = ''] = id.split('_');

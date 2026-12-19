@@ -21,6 +21,8 @@ export interface GateResult {
   memberId: string; name: string; code: string; key: StatusKey; color: GateColor; days: number; dueDate: string;
   dueAmount: number; again: boolean; plan: string; photo: string;
 }
+/** The check-in screen PIN as the owner sees it in the admin. */
+export interface GatePin { on: boolean; pin: string; at: number }
 export interface DueRow { memberId: string; code: string; name: string; phone: string; kind: 'partial' | 'renewal'; amount: number; since: string; days: number; bucket: '0-7' | '8-30' | '30+'; status: StatusKey; remindedAt: number }
 export interface UpgradeQuote { credit: number; price: number; charge: number; extraDays: number; from: string; to: string }
 export interface Dashboard {
@@ -103,6 +105,13 @@ export interface ApiMap {
   'checkin.checkout': [{ id: string }, { checkin: Checkin }];
   'alerts.list': [Record<string, never>, { alerts: Alert[] }];
   'alerts.seen': [{ ids?: string[]; all?: boolean }, { seen: string[] }];
+  /* the check-in screen (/checkin): a tablet signed in with the 6-digit check-in PIN, nothing else */
+  'gate.status': [Record<string, never>, { hasPin: boolean; signedIn: boolean; gym: string; settings: GymSettings | null }];
+  'gate.login': [{ pin: string }, { ok: true }];
+  'gate.logout': [Record<string, never>, { ok: true }];
+  'gate.info': [Record<string, never>, GatePin];
+  'gate.newPin': [Record<string, never>, GatePin];
+  'gate.off': [Record<string, never>, GatePin];
   'dash.summary': [{ branchId?: string; fresh?: boolean }, { dash: Dashboard }];
 }
 export type Action = keyof ApiMap;

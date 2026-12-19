@@ -3,6 +3,7 @@
  * 1. Refuses anything without the X-Gym-App header (stops other websites posting forms here).
  * 2. Reads the staff session cookie, loads users/{uid} and checks active + session version.
  * 3. Checks the action's permission (the real protection; the admin only hides buttons).
+ * 4. The check-in screen has its own cookie (check-in PIN) and may call only actions marked gate: true.
  */
 import { API_HEADER, type StaffUser } from '../packages/shared/src/index.js';
 import { ACTIONS, allowed, type Ctx, type Deps, isAction } from './actions.js';
@@ -10,6 +11,7 @@ import { AppError, clientIp, cookie, header, readCookie, readJson, type Req, typ
 import { IdentityError } from './identity.js';
 import { getUser } from './repo.js';
 import { cookieMaxAge, decodeSession, encodeSession, REFRESH_MS, SESSION_COOKIE, type SessionData } from './session.js';
+import { decodeGate, encodeGate, GATE_COOKIE, GATE_MAX_MS, gateUser, getGate } from './screen.js';
 import { StoreConfigError } from './store.js';
 
 export function createHandler(getDeps: () => Deps) {
@@ -35,14 +37,28 @@ export function createHandler(getDeps: () => Deps) {
         if (!user || !session || !user.active || user.sv !== session.sv) { user = null; session = null; cookies.push(cookie(SESSION_COOKIE, '', 0)); }
       }
 
-      let signedIn: StaffUser | null | undefined;
-      const ctx: Ctx = { deps, ip: clientIp(req), now, user, signIn: u => { signedIn = u; } };
-
-      if (!def.public) {
-        if (!user) throw new AppError(401, raw ? 'auth.expired' : 'error.forbidden');
-        if (!allowed(def, user)) throw new AppError(403, 'error.forbidden');
+      // ----- the check-in screen (only for its own actions; a staff cookie never mixes in) -----
+      let gateDevice = false;
+      const rawGate = (def.gate || action.startsWith('gate.')) && deps.configured ? readCookie(req, GATE_COOKIE) : '';
+      if (rawGate) {
+        const v = decodeGate(deps.sessionSecret, rawGate, now), g = v === null ? null : await getGate(deps.store);
+        if (g?.pin && g.v === v) gateDevice = true; else cookies.push(cookie(GATE_COOKIE, '', 0));
       }
-      const out = await def.run(ctx, stripAction(body), user as StaffUser);
+
+      let signedIn: StaffUser | null | undefined, gateV: number | null | undefined;
+      const ctx: Ctx = { deps, ip: clientIp(req), now, user, gateDevice, signIn: u => { signedIn = u; }, gateSignIn: v => { gateV = v; } };
+
+      let caller = user;
+      if (!def.public) {
+        if (def.gate && gateDevice) caller = await gateUser(deps.store);
+        else {
+          if (!user) throw new AppError(401, raw ? 'auth.expired' : rawGate ? 'gate.signedOut' : 'error.forbidden');
+          if (!allowed(def, user)) throw new AppError(403, 'error.forbidden');
+        }
+      }
+      const out = await def.run(ctx, stripAction(body), caller as StaffUser);
+      if (gateV === null) cookies.push(cookie(GATE_COOKIE, '', 0));
+      else if (typeof gateV === 'number') cookies.push(cookie(GATE_COOKIE, encodeGate(deps.sessionSecret, { v: gateV, start: now }), GATE_MAX_MS / 1000));
 
       // ----- session cookie -----
       if (signedIn === null) cookies.push(cookie(SESSION_COOKIE, '', 0));

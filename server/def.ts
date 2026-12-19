@@ -25,9 +25,14 @@ export interface Ctx {
   user: StaffUser | null;
   /** Start a session for this user (null = sign out). */
   signIn(user: StaffUser | null): void;
+  /** True when the caller is the check-in screen (signed in with the check-in PIN, not a staff account). */
+  gateDevice: boolean;
+  /** Sign the check-in screen in with this PIN version (null = sign out). */
+  gateSignIn(v: number | null): void;
 }
 export type Input = Record<string, unknown>;
-export interface Def { public?: boolean; perm?: Permission; run(ctx: Ctx, input: Input, user: StaffUser): Promise<unknown> }
+/** gate: the check-in screen may call it too (with no staff account). */
+export interface Def { public?: boolean; perm?: Permission; gate?: boolean; run(ctx: Ctx, input: Input, user: StaffUser): Promise<unknown> }
 
 export function parse<S extends z.ZodTypeAny>(schema: S, input: unknown): z.output<S> {
   const r = schema.safeParse(input);

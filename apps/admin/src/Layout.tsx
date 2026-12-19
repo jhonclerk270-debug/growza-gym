@@ -9,7 +9,6 @@ import { ErrorBoundary } from './ui';
 export interface NavItem { to: string; key: string; icon: string; perm?: Permission }
 export const NAV: NavItem[] = [
   { to: '/', key: 'nav.dashboard', icon: '🏠' },
-  { to: '/checkin', key: 'nav.checkin', icon: '📷', perm: 'checkin.use' },
   { to: '/members', key: 'nav.members', icon: '🏋️', perm: 'members.view' },
   { to: '/payments', key: 'nav.payments', icon: '💵', perm: 'reports.view' },
   { to: '/dues', key: 'nav.dues', icon: '⏳', perm: 'payments.record' },
@@ -17,6 +16,7 @@ export const NAV: NavItem[] = [
   { to: '/alerts', key: 'nav.alerts', icon: '🚨', perm: 'reports.view' },
   { to: '/plans', key: 'nav.plans', icon: '🏷️', perm: 'plans.manage' },
   { to: '/settings/gym', key: 'nav.gym', icon: '⚙️', perm: 'settings.view' },
+  { to: '/settings/checkin', key: 'nav.gateScreen', icon: '📷', perm: 'settings.edit' },
   { to: '/settings/branches', key: 'nav.branches', icon: '📍', perm: 'settings.view' },
   { to: '/settings/staff', key: 'nav.staff', icon: '👥', perm: 'staff.view' },
   { to: '/audit', key: 'nav.audit', icon: '🧾', perm: 'audit.view' },

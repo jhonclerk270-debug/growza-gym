@@ -82,6 +82,10 @@
       "destination": "/gate.html"
     },
     {
+      "source": "/checkin",
+      "destination": "/app/checkin.html"
+    },
+    {
       "source": "/admin",
       "destination": "/index.html"
     },

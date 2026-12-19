@@ -78,6 +78,9 @@ All written only by the server (`/api/app`). Classic code ignores the new fields
 - `counters/{member|invoice}` — `{ n }`, next number.
 - `stats/m-YYYY-MM` (`mmonth`, collection per month) and `stats/d-YYYY-MM-DD` (`dday`, check-ins per weekday/hour) — cached sums for the dashboard; past months and days are written once, the current ones are always counted fresh.
 
+### `secure/gate` (existing doc, now also used by the new check-in screen)
+`{ pin, v, at }` — the 6-digit check-in PIN. The classic `/gate` and the new `/checkin` share it. `v` goes up on every new PIN or switch-off, which signs every tablet out. Only the server reads it; the owner/manager sees the PIN in Admin → Check-in screen.
+
 ### Migration
 - `members.migrate` (button on the Members page, owner/manager): gives older members a member number, `branchId: main`, `phoneE164` and `dueAmount: 0`, 300 at a time. Safe to run again. Nothing is deleted.
 

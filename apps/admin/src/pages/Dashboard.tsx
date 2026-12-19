@@ -27,7 +27,7 @@ export function DashboardPage() {
           ))}
         </section>
       )}
-      <p className="muted sm">{t('dash.phaseNote')} <a href="/">{t('dash.openClassic')}</a> · <a href="/gate">{t('dash.openGate')}</a></p>
+      <p className="muted sm">{t('dash.phaseNote')} <a href="/">{t('dash.openClassic')}</a> · <a href="/checkin" target="_blank" rel="noopener">{t('nav.gateScreen')}</a></p>
     </div>
   );
 }
@@ -83,8 +83,8 @@ function Board({ d, fmt }: { d: Dashboard; fmt: ReturnType<typeof useFmt> }) {
         <Kpi label={t('dash.newJoins')} value={String(c.newThisMonth)} to="/members" />
         <Kpi label={t('dash.expired')} value={String(c.expired)} to="/members" tone={c.expired > 0 ? 'bad' : ''} />
         <Kpi label={t('dash.frozen')} value={String(c.frozen)} to="/members" />
-        <Kpi label={t('dash.checkins')} value={String(c.checkinsToday)} to="/checkin" />
-        <Kpi label={t('dash.inside')} value={String(c.inside)} to="/checkin" />
+        <Kpi label={t('dash.checkins')} value={String(c.checkinsToday)} />
+        <Kpi label={t('dash.inside')} value={String(c.inside)} />
       </section>
 
       <div className="charts viz">
@@ -127,8 +127,9 @@ function Board({ d, fmt }: { d: Dashboard; fmt: ReturnType<typeof useFmt> }) {
   );
 }
 
-function Kpi({ label, value, to, tone = '' }: { label: string; value: string; to: string; tone?: string }) {
-  return <Link className="kpi" to={to}><small>{label}</small><b className={tone}>{value}</b></Link>;
+function Kpi({ label, value, to, tone = '' }: { label: string; value: string; to?: string; tone?: string }) {
+  const inner = <><small>{label}</small><b className={tone}>{value}</b></>;
+  return to ? <Link className="kpi" to={to}>{inner}</Link> : <div className="kpi">{inner}</div>;
 }
 
 function People({ title, rows, side }: { title: string; rows: MemberRow[]; side(m: MemberRow): ReactNode }) {

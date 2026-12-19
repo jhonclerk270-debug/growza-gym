@@ -1,13 +1,22 @@
 /** Gym helpers shared by the member, fee and gate screens: plans and trainers, money/date text, status pills, QR, WhatsApp, CSV, photos. */
 import {
-  type MemberRow, type PaymentMethod, type Plan, type StatusKey, type Templates,
+  type GymSettings, type MemberRow, type PaymentMethod, type Plan, type StatusKey, type Templates,
   daysBetween, fillTemplate, formatDay, formatMoney, PAYMENT_METHODS, toE164, waLink
 } from '@gym/shared';
 import qrcode from 'qrcode-generator';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api } from './api';
-import { useAuth, useSession } from './auth';
+import { useAuth, useMaybeSession } from './auth';
 import { useT } from './i18n';
+
+/* ---------- gym settings: from the staff session, or given by the check-in screen ---------- */
+export const SettingsCtx = createContext<GymSettings | null>(null);
+export function useGymSettings(): GymSettings {
+  const given = useContext(SettingsCtx), session = useMaybeSession();
+  const s = given ?? session?.settings;
+  if (!s) throw new Error('gym settings missing');
+  return s;
+}
 
 /* ---------- plans + trainers, loaded once per sign-in ---------- */
 interface GymData {
@@ -42,7 +51,7 @@ export function useGym(): GymData {
 
 /* ---------- formatting in the gym's own settings ---------- */
 export function useFmt() {
-  const { settings } = useSession(), t = useT();
+  const settings = useGymSettings(), t = useT();
   return useMemo(() => ({
     money: (n: number) => formatMoney(n, settings),
     day: (d: string) => formatDay(d, settings),
@@ -75,7 +84,7 @@ export function StatusPill({ status }: { status: StatusKey }) {
 
 /** "today" / "3 days ago" / "never" */
 export function useAgo() {
-  const t = useT(), { settings } = useSession();
+  const t = useT(), settings = useGymSettings();
   return useCallback((at: number, today: string) => {
     if (!at) return t('members.never');
     const d = daysBetween(new Intl.DateTimeFormat('en-CA', { timeZone: settings.timeZone }).format(at), today);
@@ -85,7 +94,7 @@ export function useAgo() {
 
 /** Today in the gym's time zone. */
 export function useToday() {
-  const { settings } = useSession();
+  const settings = useGymSettings();
   return new Intl.DateTimeFormat('en-CA', { timeZone: settings.timeZone }).format(Date.now());
 }
 
@@ -93,7 +102,7 @@ export function useToday() {
 export const cardLink = (token: string) => `${location.origin}/m.html#k=${token}`;
 
 export function useWhatsApp() {
-  const { settings } = useSession(), { money, day, method } = useFmt();
+  const settings = useGymSettings(), { money, day, method } = useFmt();
   return useCallback((m: Pick<MemberRow, 'name' | 'phone' | 'fee' | 'dueDate'>, templates: Templates, kind: keyof Templates, extra: { token?: string; amount?: number; method?: string; days?: number } = {}) => {
     const phone = toE164(m.phone, settings.phoneCode);
     if (!phone) return '';
