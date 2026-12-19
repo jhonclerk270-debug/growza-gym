@@ -142,12 +142,12 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - **Owner's manual steps before the live switch:** Firebase → Authentication → Sign-in method: Email/Password on (already on for the server user). Firebase → Authentication → Settings → Authorized domains: add the live domain (for the reset-password emails). Then open `/app` once and create the owner account with the owner PIN.
 - Deferred to Phase 2: `apps/customer` (Phase 3), moving the classic screens onto the new data (`config/main` → `settings/gym`), Vercel Blob logo upload.
 
-## Phase 2 — Core operations (done 2026-12-19, not deployed yet)
+## Phase 2 — Core operations (done and live 2026-12-19)
 - ✅ Server: members, plans, promos, sales / upgrades / dues / refunds / verifications, invoices, receipts, check-in (QR, kiosk, desk), check-out, alerts, dashboard. All on `/api/app` with role checks and audit logs. New permissions `plans.manage` and `payments.refund` (owner + manager).
 - ✅ Admin pages: Dashboard, Check-in, Kiosk, Members, Member profile, Payments, Dues, Payment checks, Security alerts, Plans & offers, Receipt. Settings got `memberPrefix` and `staticCards`. English / Urdu / Hindi.
 - ✅ Same data as the classic screens: members, payments, checkins and alerts are shared, so the PIN panel and `/gate` keep working side by side. Settings and plans saved in the new admin are copied back to `config/main` and `config/plans`.
 - ✅ Checks: `npm run typecheck`, `npm run lint`, 45 tests, `npm run build` (pages load on demand; jsQR only when the camera needs it). Local run with in-memory data: seeded plans, members, sales and check-ins; screenshots of every page on desktop, phone, light mode and Urdu; no browser errors.
-- ⏳ Not deployed. **Owner's steps after deploy:** open `/app` → Members → press **"Give them numbers"** on the yellow note once (older members get `GYM-0001…` and the main branch). Check the plans in Plans & offers (they are copied from the classic plans on first save).
+- ✅ Deployed to growza-gym-live on 2026-12-19 (pages, API guard, on-demand page files and camera policy checked). **Owner's steps:** open `/app` → Members → press **"Give them numbers"** on the yellow note once (older members get `GYM-0001…` and the main branch). Check the plans in Plans & offers (they are copied from the classic plans on first save).
 - Decision: member photos are small JPEGs (about 30 KB) stored in `memberPhotos/{id}` in Firestore, not Vercel Blob, so no new service or token is needed. Payment screenshots (Phase 3) will need Blob.
 - Known: during a freeze the classic `/gate` still shows green (the fee date was moved forward). The new check-in and kiosk show "frozen".
 
