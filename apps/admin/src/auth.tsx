@@ -1,5 +1,5 @@
 /** Who is signed in. Asks the server once on load (auth.status), then keeps the session in memory. */
-import { can, type Permission, type Session } from '@gym/shared';
+import { can, type DeskScreen, type Permission, type Session } from '@gym/shared';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, SIGNED_OUT } from './api';
 import { usePrefs } from './i18n';
@@ -15,10 +15,12 @@ interface Auth {
   reload(): Promise<void>;
   logout(): Promise<void>;
   can(p: Permission): boolean;
+  /** Set on the counter screen (/reception), null in the owner's admin. */
+  desk: DeskScreen | null;
 }
 const Ctx = createContext<Auth | null>(null);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({ children, desk = null }: { children: ReactNode; desk?: DeskScreen | null }) {
   const { setLang, setTheme } = usePrefs();
   const [status, setStatus] = useState<Status>('loading');
   const [session, setSessionState] = useState<Session | null>(null);
@@ -32,26 +34,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const reload = useCallback(async () => {
     try {
+      if (desk) {
+        const d = await api('desk.status', { screen: desk });
+        if (!d.configured) return setStatus('notConfigured');
+        if (d.gym) document.title = d.gym;
+        return d.session ? setSession(d.session) : setStatus('signedOut');
+      }
       const r = await api('auth.status');
       if (!r.configured) return setStatus('notConfigured');
       if (r.setupNeeded) return setStatus('setup');
       if (r.session) setSession(r.session); else setStatus('signedOut');
     } catch { setStatus('offline'); }
-  }, [setSession]);
+  }, [setSession, desk]);
 
   useEffect(() => { void reload(); }, [reload]);
   useEffect(() => {
-    const out = () => { setSessionState(null); setStatus('signedOut'); setNotice('auth.expired'); };
+    const out = () => { setSessionState(null); setStatus('signedOut'); setNotice(desk ? 'desk.signedOut' : 'auth.expired'); };
     window.addEventListener(SIGNED_OUT, out);
     return () => window.removeEventListener(SIGNED_OUT, out);
-  }, []);
+  }, [desk]);
 
   const value = useMemo<Auth>(() => ({
     status, session, notice, setSession, reload,
     update: fn => setSessionState(s => (s ? fn(s) : s)),
-    async logout() { try { await api('auth.logout'); } finally { setSessionState(null); setStatus('signedOut'); } },
-    can: p => can(session?.user, p)
-  }), [status, session, notice, setSession, reload]);
+    async logout() { try { await api(desk ? 'desk.logout' : 'auth.logout'); } finally { setSessionState(null); setStatus('signedOut'); } },
+    can: p => can(session?.user, p),
+    desk
+  }), [status, session, notice, setSession, reload, desk]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

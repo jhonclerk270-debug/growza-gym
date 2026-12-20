@@ -29,6 +29,7 @@ createServer((req, res) => {
   if (url.pathname === '/api/app') return void api(req, res);
   if (SITE.test(url.pathname)) return void site(req, res); // the website (vercel.json rewrites these to api/site)
   if (url.pathname === '/checkin') url.pathname = '/app/checkin.html'; // same as the vercel.json rewrites
+  if (/^\/reception(\/|$)/.test(url.pathname)) url.pathname = '/app/desk.html';
   if (url.pathname === '/admin') url.pathname = '/admin.html';
   let file = normalize(join(dist, decodeURIComponent(url.pathname)));
   if (!file.startsWith(dist)) { res.statusCode = 403; return res.end(); }

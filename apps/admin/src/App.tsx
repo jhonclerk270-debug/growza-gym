@@ -27,6 +27,8 @@ const AlertsPage = page(() => import('./pages/Alerts'), 'AlertsPage');
 const GateScreenPage = page(() => import('./pages/GateScreen'), 'GateScreenPage');
 const WebsitePage = page(() => import('./pages/Website'), 'WebsitePage');
 const LeadsPage = page(() => import('./pages/Leads'), 'LeadsPage');
+const DesksPage = page(() => import('./pages/Desks'), 'DesksPage');
+const DeskLogin = page(() => import('./pages/Desks'), 'DeskLogin');
 
 function Guard({ perm, children }: { perm: Permission; children: ReactNode }) {
   const auth = useAuth(), t = useT();
@@ -41,7 +43,7 @@ export function App() {
     case 'offline': body = <MessagePage text={t('common.offline')} retry={() => void auth.reload()} />; break;
     case 'notConfigured': body = <MessagePage text={t('error.notConfigured')} />; break;
     case 'setup': body = <SetupPage />; break;
-    case 'signedOut': body = <LoginPage />; break;
+    case 'signedOut': body = auth.desk ? <Suspense fallback={<Skeleton rows={3} />}><DeskLogin /></Suspense> : <LoginPage />; break;
     case 'ready':
       body = (
         <GymDataProvider>
@@ -61,6 +63,7 @@ export function App() {
             <Route path="verify" element={<Guard perm="payments.verify"><VerifyPage /></Guard>} />
             <Route path="settings/gym" element={<Guard perm="settings.view"><SettingsPage /></Guard>} />
             <Route path="settings/checkin" element={<Guard perm="settings.edit"><GateScreenPage /></Guard>} />
+            <Route path="settings/desks" element={<Guard perm="settings.edit"><DesksPage /></Guard>} />
             <Route path="settings/branches" element={<Guard perm="settings.view"><BranchesPage /></Guard>} />
             <Route path="settings/staff" element={<Guard perm="staff.view"><StaffPage /></Guard>} />
             <Route path="audit" element={<Guard perm="audit.view"><AuditPage /></Guard>} />

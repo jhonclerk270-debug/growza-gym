@@ -124,7 +124,7 @@ const PHASE1 = {
     }
   },
 
-  'me.password': { async run(ctx, _i, me) { await ctx.deps.identity.sendReset(me.email); return { ok: true }; } },
+  'me.password': { async run(ctx, _i, me) { if (me.email) await ctx.deps.identity.sendReset(me.email); return { ok: true }; } },
 
   'settings.save': {
     perm: 'settings.edit',
@@ -242,6 +242,7 @@ const PHASE1 = {
       const target = await getUser(ctx.deps.store, String(input.uid ?? ''));
       if (!target) throw new AppError(404, 'error.notFound');
       if (target.uid !== me.uid && !canManageStaff(me, target)) throw new AppError(403, 'staff.noRights');
+      if (!target.email) throw new AppError(400, 'error.forbidden'); // a PIN-only person has no email
       await ctx.deps.identity.sendReset(target.email);
       return { ok: true };
     }

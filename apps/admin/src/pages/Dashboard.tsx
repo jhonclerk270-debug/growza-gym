@@ -6,13 +6,13 @@ import { api } from '../api';
 import { useAuth, useSession } from '../auth';
 import { StatusPill, useFmt } from '../gym';
 import { useT } from '../i18n';
-import { NAV } from '../Layout';
+import { useNavItems } from '../Layout';
 import { LoadError, Skeleton, useLoad } from '../ui';
 import { Bars, Columns, Heat, Pairs } from './Charts';
 
 export function DashboardPage() {
   const t = useT(), auth = useAuth(), { user, settings, branches } = useSession();
-  const open = branches.filter(b => b.active);
+  const open = branches.filter(b => b.active), nav = useNavItems();
   return (
     <div className="stack">
       <section className="card">
@@ -22,12 +22,12 @@ export function DashboardPage() {
       </section>
       {auth.can('reports.view') ? <Business /> : (
         <section className="tiles">
-          {NAV.filter(n => n.to !== '/' && (!n.perm || auth.can(n.perm))).map(n => (
+          {nav.filter(n => n.to !== '/').map(n => (
             <Link key={n.to} to={n.to} className="tile"><i aria-hidden="true">{n.icon}</i><span>{t(n.key)}</span></Link>
           ))}
         </section>
       )}
-      <p className="muted sm">{t('dash.phaseNote')} <a href="/admin">{t('dash.openClassic')}</a> · <a href="/checkin" target="_blank" rel="noopener">{t('nav.gateScreen')}</a></p>
+      {!auth.desk && <p className="muted sm">{t('dash.phaseNote')} <a href="/admin">{t('dash.openClassic')}</a> · <a href="/checkin" target="_blank" rel="noopener">{t('nav.gateScreen')}</a></p>}
     </div>
   );
 }

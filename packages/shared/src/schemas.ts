@@ -45,6 +45,13 @@ export const staffInviteSchema = z.object({
   branchIds: z.array(z.string().regex(/^[a-z0-9-]{1,30}$/)).min(1, 'validation.oneBranch').max(50)
 });
 
+/** A counter person who signs in only with a PIN on the reception screen (no email). */
+export const deskAddSchema = z.object({
+  name: z.string().trim().min(1, 'validation.required').max(60),
+  phone: text(30),
+  branchIds: z.array(z.string().regex(/^[a-z0-9-]{1,30}$/)).min(1, 'validation.oneBranch').max(50)
+});
+
 export const staffUpdateSchema = staffInviteSchema.omit({ email: true }).extend({ active: z.boolean() });
 
 export const loginSchema = z.object({ email, password: z.string().min(1, 'validation.required').max(128) });

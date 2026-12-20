@@ -113,3 +113,8 @@ Every query (Phase 2 included) filters on one field only, so Firestore's automat
 
 ### Website v3 note (2026-12-20)
 - No new collections or fields. While `website/main.updatedAt` is 0 (never saved) the website renders `sampleWebsite()` from @gym/shared, whose picture ids are `s:<name>` → `/site/sample/<name>.jpg` (never stored).
+
+### Counter screen (2026-12-20)
+- `secure/desks` `{ list: [{ uid, pin, v, at }] }`: each counter person's 6-digit PIN (unique), `v` raised on every new PIN. Server-only; the owner reads it through `desk.pins`.
+- `users/{uid}` may now have `email: ''` for a PIN-only counter person (uid `desk…`, role `receptionist`). Nothing renamed or removed.
+- Cookie `gym_desk_reception` (signed, separate from the admin's `gym_staff`): `{ uid, sv, pv, screen, start, iat }`.

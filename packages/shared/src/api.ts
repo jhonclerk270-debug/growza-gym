@@ -3,11 +3,14 @@ import type { z } from 'zod';
 import type { Alert, Checkin, GateColor, Invoice, MemberView, Payment, Plan, Promo, StatusKey } from './members.js';
 import type {
   branchSchema, cancelSchema, duesSchema, freezeSchema, loginSchema, memberSchema, planSchema, profileSchema, promoSchema, refundSchema,
-  rejectSchema, saleSchema, settingsSchema, setupSchema, staffInviteSchema, staffUpdateSchema, upgradeSchema
+  rejectSchema, saleSchema, deskAddSchema, settingsSchema, setupSchema, staffInviteSchema, staffUpdateSchema, upgradeSchema
 } from './schemas.js';
 import type { Lead, WebsiteContent } from './site.js';
 import type { leadSchema, leadUpdateSchema, websiteSchema } from './site.js';
-import type { AuditEntry, Branch, GymSettings, PaymentMethod, StaffView } from './types.js';
+import type { AuditEntry, Branch, DeskScreen, GymSettings, PaymentMethod, StaffView } from './types.js';
+
+/** A staff screen PIN as the owner sees it. */
+export interface DeskPin { uid: string; pin: string; at: number }
 
 /** One line of the members table (small, so the whole list loads in one go). */
 export interface MemberRow {
@@ -123,6 +126,14 @@ export interface ApiMap {
   'leads.update': [z.input<typeof leadUpdateSchema>, { lead: Lead }];
   'leads.delete': [{ id: string }, { ok: true }];
   'dash.summary': [{ branchId?: string; fresh?: boolean }, { dash: Dashboard }];
+  /* the counter screen (/reception): each receptionist / cashier signs in with their own PIN */
+  'desk.status': [{ screen: DeskScreen }, { configured: boolean; gym: string; session: Session | null }];
+  'desk.login': [{ screen: DeskScreen; pin: string }, { session: Session }];
+  'desk.logout': [Record<string, never>, { ok: true }];
+  'desk.pins': [Record<string, never>, { pins: DeskPin[] }];
+  'desk.add': [z.input<typeof deskAddSchema>, { user: StaffView; pin: DeskPin }];
+  'desk.newPin': [{ uid: string }, { pin: DeskPin }];
+  'desk.pinOff': [{ uid: string }, { ok: true }];
 }
 export type Action = keyof ApiMap;
 export type ApiInput<A extends Action> = ApiMap[A][0];
@@ -133,3 +144,5 @@ export interface ApiErrorBody { error: string; code: string; field?: string; var
 
 /** Header the admin sends on every call; the server refuses calls without it (blocks cross-site form posts). */
 export const API_HEADER = 'X-Gym-App';
+/** Header a staff screen sends with its name: the server then uses that screen's PIN session, never the admin login. */
+export const DESK_HEADER = 'X-Gym-Desk';

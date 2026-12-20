@@ -99,6 +99,14 @@
       "destination": "/app/checkin.html"
     },
     {
+      "source": "/reception",
+      "destination": "/app/desk.html"
+    },
+    {
+      "source": "/reception/:path*",
+      "destination": "/app/desk.html"
+    },
+    {
       "source": "/app",
       "destination": "/app/index.html"
     },

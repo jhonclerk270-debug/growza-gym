@@ -9,6 +9,7 @@ import {
 import { type Ctx, type Def, actorOf, parse } from './def.js';
 import { GATE_OPS } from './gate.js';
 import { SCREEN_OPS } from './screen.js';
+import { DESK_OPS } from './desk.js';
 import { WEB_OPS } from './web.js';
 import {
   branchOf, duesRows, forgetMembers, getMembers, getPromo, getTemplates, hashOf, listPlans, memberFor, memberId, mirrorPlans, nextNumber, planOf, rowOf,
@@ -664,5 +665,5 @@ const MEMBER_OPS = {
   }
 } satisfies Partial<Record<Action, Def>>;
 
-export const OPS = { ...MEMBER_OPS, ...GATE_OPS, ...SCREEN_OPS, ...WEB_OPS } satisfies Record<Exclude<Action, Phase1Action>, Def>;
+export const OPS = { ...MEMBER_OPS, ...GATE_OPS, ...SCREEN_OPS, ...WEB_OPS, ...DESK_OPS } satisfies Record<Exclude<Action, Phase1Action>, Def>;
 type Phase1Action = 'auth.status' | 'auth.setup' | 'auth.login' | 'auth.logout' | 'auth.forgot' | 'me.update' | 'me.password' | 'settings.save' | 'branches.list' | 'branches.save' | 'branches.setActive' | 'staff.list' | 'staff.invite' | 'staff.update' | 'staff.resend' | 'audit.list';

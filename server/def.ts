@@ -1,6 +1,6 @@
 /** Shared pieces of every action: dependencies, request context, the action shape and input parsing. */
 import type { z } from 'zod';
-import { type Permission, type StaffUser, firstError } from '../packages/shared/src/index.js';
+import { type DeskScreen, type Permission, type StaffUser, firstError } from '../packages/shared/src/index.js';
 import { AppError } from './http.js';
 import type { Identity } from './identity.js';
 import type { Actor } from './repo.js';
@@ -29,6 +29,10 @@ export interface Ctx {
   gateDevice: boolean;
   /** Sign the check-in screen in with this PIN version (null = sign out). */
   gateSignIn(v: number | null): void;
+  /** The person signed in on a staff screen (/reception, /cashier, /manager) when the call comes from one. */
+  deskUser: StaffUser | null;
+  /** Sign a staff screen in (null = sign this screen out). */
+  deskSignIn(s: { user: StaffUser; pv: number; screen: DeskScreen } | null): void;
 }
 export type Input = Record<string, unknown>;
 /** gate: the check-in screen may call it too (with no staff account). */

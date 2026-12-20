@@ -19,29 +19,39 @@ export const NAV: NavItem[] = [
   { to: '/settings/website', key: 'nav.website', icon: '🌐', perm: 'settings.edit' },
   { to: '/settings/gym', key: 'nav.gym', icon: '⚙️', perm: 'settings.view' },
   { to: '/settings/checkin', key: 'nav.gateScreen', icon: '📷', perm: 'settings.edit' },
+  { to: '/settings/desks', key: 'nav.desks', icon: '🖥️', perm: 'settings.edit' },
   { to: '/settings/branches', key: 'nav.branches', icon: '📍', perm: 'settings.view' },
   { to: '/settings/staff', key: 'nav.staff', icon: '👥', perm: 'staff.view' },
   { to: '/audit', key: 'nav.audit', icon: '🧾', perm: 'audit.view' },
   { to: '/profile', key: 'nav.profile', icon: '🙂' }
 ];
 
+/** Pages a staff screen may show (its person's role narrows this further). The rest stays in the owner's admin. */
+const DESK_PAGES = new Set(['/', '/members', '/dues', '/leads']);
+
+/** The menu this person sees here: their role's pages, and on a staff screen only the screen pages. */
+export function useNavItems(): NavItem[] {
+  const auth = useAuth();
+  return NAV.filter(n => (!n.perm || auth.can(n.perm)) && (!auth.desk || DESK_PAGES.has(n.to)));
+}
+
 export function Layout() {
   const t = useT(), auth = useAuth(), { user, settings } = useSession();
   const [open, setOpen] = useState(false);
   const loc = useLocation();
   useEffect(() => setOpen(false), [loc.pathname]);
-  const items = NAV.filter(n => !n.perm || auth.can(n.perm));
+  const items = useNavItems();
   const title = t((items.find(n => (n.to === '/' ? loc.pathname === '/' : loc.pathname.startsWith(n.to))) ?? NAV[0]!).key);
   return (
     <div className={`shell${open ? ' menu-open' : ''}`}>
       <a className="skip" href="#main">Skip to content</a>
       <aside className="side" aria-label={t('nav.menu')}>
-        <div className="brand">{settings.name}</div>
+        <div className="brand">{settings.name}{auth.desk && <small className="desk-tag">{t(`desk.${auth.desk}`)}</small>}</div>
         <nav>
           {items.map(n => (
             <NavLink key={n.to} to={n.to} end={n.to === '/'}><i aria-hidden="true">{n.icon}</i><span>{t(n.key)}</span></NavLink>
           ))}
-          {auth.can('settings.edit') && <a href="/admin" className="classic"><i aria-hidden="true">💪</i><span>{t('nav.classic')}</span></a>}
+          {!auth.desk && auth.can('settings.edit') && <a href="/admin" className="classic"><i aria-hidden="true">💪</i><span>{t('nav.classic')}</span></a>}
         </nav>
         <div className="sfoot">
           <div className="who"><b>{user.name}</b><small>{t(`role.${user.role}`)}</small></div>

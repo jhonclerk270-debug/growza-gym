@@ -187,3 +187,11 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - Hero photo now sits in a clean arch frame with a brand ring (no see-through blending), whole upper body visible on desktop and phone.
 - Trial form: new first choice **Free trial** (picked by default), then the plans, then "Not sure yet".
 - Admin: "Trial requests" renamed **Leads from website** (same `/app/leads` address, same `leads` data). Each card shows name, date, WhatsApp/phone number (big), email, package and their note in labelled boxes, with WhatsApp, Call and Delete. Status chips, notes and "Add as member" were taken off the card at the owner's request; the `stage`/`note` fields stay in the data, untouched.
+
+## Counter screen /reception (2026-12-20, owner's request)
+- Two ways in: the **owner** uses the full admin at `/app` (email + password). The **counter** (receptionist / cashier, one role: receptionist) uses `/reception`, a page of its own for the reception PC or tablet.
+- Every counter person has their **own 6-digit PIN**, made by the owner in Admin → **Counter screen** (`/app/settings/desks`). People can be added there with only a name (no email); a receptionist who already has an email login can also get a PIN. New PIN / Remove PIN signs that screen out; switching the person off in Staff & roles does too. Only the owner sees PINs.
+- On the counter: Dashboard (no money totals), Members (add, edit, take fees, receipts; no import/export), Dues, Leads from website. Not on the counter: reports, money totals, refunds, payment checks, plans, website, settings, staff, audit, PINs. The server enforces this (screen allow-list + receptionist rights), not just the menu.
+- Each payment still records who took it (the PIN person's name).
+- 5 wrong PINs from one network lock the counter screen for 15 minutes. The screen signs out after 12 hours unused, and after 7 days at most.
+- A manager screen and a separate cashier role were considered and dropped at the owner's request (most gyms have an owner + counter staff only).

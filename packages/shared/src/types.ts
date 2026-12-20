@@ -2,6 +2,16 @@
 
 export const STAFF_ROLES = ['owner', 'manager', 'receptionist', 'trainer'] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
+
+/**
+ * Staff screens: pages of their own, opened with a person's own 6-digit PIN, each serving one role.
+ * Today there is one: /reception, the counter (receptionist + cashier: members, check-in, fees, leads).
+ * The owner keeps the full admin at /app.
+ */
+export const DESK_SCREENS = ['reception'] as const;
+export type DeskScreen = (typeof DESK_SCREENS)[number];
+export const DESK_ROLE: Record<DeskScreen, StaffRole> = { reception: 'receptionist' };
+export const deskOf = (role: StaffRole): DeskScreen | null => DESK_SCREENS.find(s => DESK_ROLE[s] === role) ?? null;
 export type Role = StaffRole | 'member';
 
 export const PAYMENT_METHODS = ['cash', 'jazzcash', 'easypaisa', 'bank', 'card', 'upi', 'other'] as const;
