@@ -14,7 +14,9 @@ export const NAV: NavItem[] = [
   { to: '/dues', key: 'nav.dues', icon: '⏳', perm: 'payments.record' },
   { to: '/verify', key: 'nav.verify', icon: '✅', perm: 'payments.verify' },
   { to: '/alerts', key: 'nav.alerts', icon: '🚨', perm: 'reports.view' },
+  { to: '/leads', key: 'nav.leads', icon: '📩', perm: 'leads.manage' },
   { to: '/plans', key: 'nav.plans', icon: '🏷️', perm: 'plans.manage' },
+  { to: '/settings/website', key: 'nav.website', icon: '🌐', perm: 'settings.edit' },
   { to: '/settings/gym', key: 'nav.gym', icon: '⚙️', perm: 'settings.view' },
   { to: '/settings/checkin', key: 'nav.gateScreen', icon: '📷', perm: 'settings.edit' },
   { to: '/settings/branches', key: 'nav.branches', icon: '📍', perm: 'settings.view' },
@@ -39,7 +41,7 @@ export function Layout() {
           {items.map(n => (
             <NavLink key={n.to} to={n.to} end={n.to === '/'}><i aria-hidden="true">{n.icon}</i><span>{t(n.key)}</span></NavLink>
           ))}
-          {auth.can('settings.edit') && <a href="/" className="classic"><i aria-hidden="true">💪</i><span>{t('nav.classic')}</span></a>}
+          {auth.can('settings.edit') && <a href="/admin" className="classic"><i aria-hidden="true">💪</i><span>{t('nav.classic')}</span></a>}
         </nav>
         <div className="sfoot">
           <div className="who"><b>{user.name}</b><small>{t(`role.${user.role}`)}</small></div>

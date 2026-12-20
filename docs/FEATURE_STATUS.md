@@ -1,6 +1,6 @@
 # Feature status — Growza Gym
 
-Audit date: 2026-12-18. Commit audited: `b15632f`. Updated after Phase 2 on 2026-12-19 (items marked **(P2)** are in the new admin at `/app`).
+Audit date: 2026-12-18. Commit audited: `b15632f`. Updated after Phase 2 on 2026-12-19 (items marked **(P2)** are in the new admin at `/app`) and Phase 3A on 2026-12-20 (**(P3)**).
 
 Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it) · ❌ Not started
 
@@ -76,7 +76,8 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - ✅ Signed QR (HMAC token; only its hash is stored; "New QR" revokes the old card). 🟡 Not rotating: a screenshot works until the owner makes a new QR.
 - 🟡 Attendance per day (Attendance tab, pick a day). ❌ per-member calendar, check-out / live occupancy.
 - ❌ Adapter interface for biometric / RFID.
-### 5.7 Leads CRM — ❌
+### 5.7 Leads CRM — 🟡
+- ✅ **(P3)** Trial requests from the website (Admin → Trial requests): WhatsApp / call buttons, stages New → Contacted → Came for trial → Joined / Not interested, a note, delete, and "Add as member" (fills the member form, marks the request Joined). ❌ Walk-in leads, follow-up reminders, sources report.
 ### 5.8 Personal training — ❌
 ### 5.9 Classes & scheduling — ❌
 ### 5.10 Workout & diet plans — ❌
@@ -98,7 +99,7 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - ✅ Every settings, branch and staff change and the first setup is logged in `auditLogs` with who, when and before → after. Owner-only screen with date, type and person filters (Phase 1). Member, payment and check-in actions get logged when those move over in Phase 2.
 
 ## 6. Customer site
-- ❌ 6.1 Public marketing website (home, plans, timetable, trainers, gallery, BMI/calorie tools, trial form, contact, SEO).
+- 🟡 6.1 **(P3)** Public website at  (server-rendered, fast on phones): home (hero picture, facilities, about, plans, trainers, reviews, gallery, contact),  (only active plans marked "show on website"), ,  (BMI + daily calories), ,  (free-trial form → Trial requests, then a WhatsApp button), WhatsApp button on every page, Google Maps link, SEO (title, description, Open Graph, schema.org ExerciseGym, sitemap.xml, robots.txt). Language and brand colour from Gym profile, Urdu right-to-left. Content in Admin → Website (owner + manager). ❌ Class timetable (comes with classes).
 - 🟡 6.2 Member portal: the member card page shows the QR, plan, fee date, status and a 35-day attendance grid. ❌ login, payments, invoices, renew/freeze requests, classes, PT, plans, progress, streaks/badges, referral, notifications, profile, waiver, PWA.
 
 ## 7. Automation / scheduled jobs
@@ -157,6 +158,13 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - `/checkin`: separate page (its own bundle), PIN sign-in, desk view (camera, search, today's list, check-out) and kiosk view. Cookie `gym_gate` (HttpOnly, 90 days, ends when the PIN changes). The amount a member owes is hidden on this screen; it says "fees due, pay at the desk".
 - Admin: the Check-in and Kiosk pages are gone from the menu; new **Check-in screen** page (owner + manager) shows the PIN, makes a new PIN, turns it off, and shows the address with a QR code. Security alerts and attendance stay in the admin.
 - Server: actions `gate.status / login / logout / info / newPin / off`; check-in actions are marked `gate: true`. 5 new tests (50 in all).
+
+## Phase 3A — Public website + trial requests (2026-12-20)
+- Addresses:  is now the website. The classic PIN admin moved from  to **** (same page, same PIN). , ,  and the member card link  are unchanged.
+- Owner decisions: member login will be email + password; no payment screenshot upload — the member sends amount, method and transaction ID, and the rest of the talk (screenshot, trial booking) happens on the gym's WhatsApp Business.
+- How it works:  renders the pages (vercel.json rewrites , , … here); Vercel's CDN keeps each page 2 minutes, so edits show within about 2 minutes. No inline styles or scripts (CSP unchanged): , , . Pictures are shrunk to JPEG in the browser and served from  with a 1-year cache.
+- Trial form protection: hidden bot field, "too fast" check, 5 requests per network per 15 minutes, 60 per 15 minutes in all.
+- Tests: 7 new (57 in all).
 
 ## 11. Security follow-ups found during this audit
 - ⚠️ The laptop had malware from 4 to 16 December 2026. The live env (`SERVER_PASSWORD`, `ADMIN_PIN`, `FIREBASE_WEB_API_KEY`) was entered on 12 December, and the Vercel CLI login is from then too. **Rotate these before any real gym data goes in.**

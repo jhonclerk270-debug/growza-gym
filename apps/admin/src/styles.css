@@ -318,3 +318,23 @@ rect.heat:hover { stroke: var(--text); stroke-width: 1.5; }
 .gslink { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
 .mono.big { font-size: 1.15rem; margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 600px) { .gatebar { padding: 10px 12px; font-size: 1rem; } .gatepage main { padding: 12px; } }
+
+/* ---------- Phase 3: Admin → Website, trial requests ---------- */
+.webedit label.field { display: block; }
+.webedit label.field > span { display: block; font-weight: 600; margin-block-end: 6px; font-size: .95rem; }
+.webedit label.field > small { display: block; }
+.webedit h3 { margin: 8px 0 0; font-size: 1rem; }
+fieldset.sub { border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin: 0; }
+.onepic { display: grid; gap: 8px; justify-items: start; margin-block-end: 14px; }
+.onepic img, .onepic .nopic { inline-size: 100%; max-inline-size: 320px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); }
+.onepic .nopic { display: grid; place-items: center; font-size: 2rem; }
+.onepic.small img, .onepic.small .nopic { max-inline-size: 120px; aspect-ratio: 1; border-radius: 50%; }
+.picgrid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.picgrid li { display: grid; gap: 6px; }
+.picgrid img { inline-size: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+.sticky-save { position: sticky; inset-block-end: 0; padding-block: 10px; background: linear-gradient(transparent, var(--bg) 40%); }
+.leads { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.lead p { margin: 6px 0; }
+.lead .quote { color: var(--muted); border-inline-start: 3px solid var(--line); padding-inline-start: 10px; white-space: pre-wrap; }
+.lead.st-new { border-inline-start: 4px solid var(--accent); }
+.lead .chips button { min-block-size: 36px; padding: 4px 12px; font-size: .9rem; }

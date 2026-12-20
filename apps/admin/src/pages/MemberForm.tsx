@@ -10,16 +10,17 @@ import { Field, Modal, TextField } from '../ui';
 
 const splitTags = (s: string) => [...new Set(s.split(',').map(x => x.trim()).filter(Boolean))].slice(0, 10);
 
-export function MemberForm({ member, onClose, onSaved }: { member?: MemberView; onClose(): void; onSaved(m: MemberView, pay: boolean): void }) {
+/** `initial` fills a new member from somewhere else (e.g. a website trial request). */
+export function MemberForm({ member, initial, onClose, onSaved }: { member?: MemberView; initial?: { name: string; phone: string; email: string; source: string; note: string }; onClose(): void; onSaved(m: MemberView, pay: boolean): void }) {
   const t = useT(), { branches } = useSession(), gym = useGym(), today = useToday();
   const plans = (gym.plans ?? []).filter(p => p.active || p.id === member?.planId);
   const firstPlan = plans[0];
   const f = useForm({
-    name: member?.name ?? '', phone: member?.phone ?? '', email: member?.email ?? '', gender: member?.gender ?? '', dob: member?.dob ?? '',
+    name: member?.name ?? initial?.name ?? '', phone: member?.phone ?? initial?.phone ?? '', email: member?.email ?? initial?.email ?? '', gender: member?.gender ?? '', dob: member?.dob ?? '',
     address: member?.address ?? '', emergencyName: member?.emergencyName ?? '', emergencyPhone: member?.emergencyPhone ?? '', health: member?.health ?? '',
-    goal: member?.goal ?? '', source: member?.source ?? '', planId: member?.planId ?? firstPlan?.id ?? '', fee: String(member?.fee ?? firstPlan?.price ?? 0),
+    goal: member?.goal ?? '', source: member?.source ?? initial?.source ?? '', planId: member?.planId ?? firstPlan?.id ?? '', fee: String(member?.fee ?? firstPlan?.price ?? 0),
     joined: member?.joined || today, dueDate: member?.dueDate ?? '', trainerId: member?.trainerId ?? '', branchId: member?.branchId ?? branches.find(b => b.active)?.id ?? 'main',
-    tags: member?.tags ?? [], note: member?.note ?? '', waiverSigned: member?.waiverSigned ?? false, consentWhatsapp: member?.consentWhatsapp ?? true
+    tags: member?.tags ?? [], note: member?.note ?? initial?.note ?? '', waiverSigned: member?.waiverSigned ?? false, consentWhatsapp: member?.consentWhatsapp ?? true
   });
   const [tagsText, setTagsText] = useState((member?.tags ?? []).join(', '));
   const [err, setErr] = useState('');

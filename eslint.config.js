@@ -21,5 +21,7 @@ export default tseslint.config(
     plugins: { 'react-hooks': reactHooks },
     rules: { ...reactHooks.configs.recommended.rules }
   },
-  { files: ['scripts/**/*.ts'], rules: { 'no-console': 'off' } }
+  { files: ['scripts/**/*.ts'], rules: { 'no-console': 'off' } },
+  // The public website's small script (plain ES5, no build step).
+  { files: ['site/**/*.js'], languageOptions: { sourceType: 'script', globals: globals.browser } }
 );

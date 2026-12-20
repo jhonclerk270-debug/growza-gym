@@ -5,6 +5,8 @@ import type {
   branchSchema, cancelSchema, duesSchema, freezeSchema, loginSchema, memberSchema, planSchema, profileSchema, promoSchema, refundSchema,
   rejectSchema, saleSchema, settingsSchema, setupSchema, staffInviteSchema, staffUpdateSchema, upgradeSchema
 } from './schemas.js';
+import type { Lead, WebsiteContent } from './site.js';
+import type { leadSchema, leadUpdateSchema, websiteSchema } from './site.js';
 import type { AuditEntry, Branch, GymSettings, PaymentMethod, StaffView } from './types.js';
 
 /** One line of the members table (small, so the whole list loads in one go). */
@@ -112,6 +114,14 @@ export interface ApiMap {
   'gate.info': [Record<string, never>, GatePin];
   'gate.newPin': [Record<string, never>, GatePin];
   'gate.off': [Record<string, never>, GatePin];
+  /* the public website + trial requests */
+  'website.get': [Record<string, never>, { content: WebsiteContent }];
+  'website.save': [z.input<typeof websiteSchema>, { content: WebsiteContent }];
+  'website.image': [{ dataUrl: string }, { id: string }];
+  'site.lead': [z.input<typeof leadSchema>, { ok: true }];
+  'leads.list': [Record<string, never>, { leads: Lead[] }];
+  'leads.update': [z.input<typeof leadUpdateSchema>, { lead: Lead }];
+  'leads.delete': [{ id: string }, { ok: true }];
   'dash.summary': [{ branchId?: string; fresh?: boolean }, { dash: Dashboard }];
 }
 export type Action = keyof ApiMap;

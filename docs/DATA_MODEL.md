@@ -84,6 +84,13 @@ All written only by the server (`/api/app`). Classic code ignores the new fields
 ### Migration
 - `members.migrate` (button on the Members page, owner/manager): gives older members a member number, `branchId: main`, `phoneE164` and `dueAmount: 0`, 300 at a time. Safe to run again. Nothing is deleted.
 
+## Added in Phase 3A (2026-12-20) — nothing renamed or deleted
+- `website/main` — `{ heroTitle, heroText, about, facilities[], testimonials[{name, text}], trainers[{name, title, bio, imageId}], logoImageId, heroImageId, galleryIds[], mapUrl, metaDescription, trialOn, updatedAt }`. Missing doc = empty website (defaults).
+- `website/images` — `{ list[{id, at}] }`, the index of uploaded pictures (at most 80). A picture taken off the website is deleted on the next save; one uploaded but never saved is deleted a day later.
+- `siteImages/{id}` — `{ id, dataUrl, at }`, a JPEG data URL under 480 KB; id is 12 random chars and never reused.
+- `leads/{id}` — `{ id, name, phone, email, interest, message, source: website, stage: new|contacted|trial|joined|lost, note, createdAt, updatedAt, updatedBy }`.
+- `limits/…` — also used for the trial form (`lead|ip`, `lead|all`).
+
 ## Indexes
 Every query (Phase 2 included) filters on one field only, so Firestore's automatic single-field indexes are enough. There is no `firestore.indexes.json` yet.
 

@@ -1,10 +1,12 @@
 import type { Messages } from './en.js';
 import type { p2en } from './p2.en.js';
+import type { p3en } from './p3.en.js';
 
 /** हिन्दी */
 import { p2hi } from './p2.hi.js';
+import { p3hi } from './p3.hi.js';
 
-const core: Omit<Messages, keyof typeof p2en> = {
+const core: Omit<Messages, keyof typeof p2en | keyof typeof p3en> = {
   'app.name': 'जिम एडमिन',
   'common.save': 'सेव करें',
   'common.saving': 'सेव हो रहा है…',
@@ -191,4 +193,4 @@ const core: Omit<Messages, keyof typeof p2en> = {
   'error.wrongPin': 'ओनर PIN गलत है।'
 };
 
-export const hi: Messages = { ...core, ...p2hi };
+export const hi: Messages = { ...core, ...p2hi, ...p3hi };

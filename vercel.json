@@ -74,9 +74,22 @@
           "value": "no-cache"
         }
       ]
+    },
+    {
+      "source": "/site/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
     }
   ],
   "rewrites": [
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
+    },
     {
       "source": "/gate",
       "destination": "/gate.html"
@@ -86,16 +99,52 @@
       "destination": "/app/checkin.html"
     },
     {
-      "source": "/admin",
-      "destination": "/index.html"
-    },
-    {
       "source": "/app",
       "destination": "/app/index.html"
     },
     {
       "source": "/app/((?!assets/).*)",
       "destination": "/app/index.html"
+    },
+    {
+      "source": "/",
+      "destination": "/api/site?p=/"
+    },
+    {
+      "source": "/plans",
+      "destination": "/api/site?p=/plans"
+    },
+    {
+      "source": "/gallery",
+      "destination": "/api/site?p=/gallery"
+    },
+    {
+      "source": "/tools",
+      "destination": "/api/site?p=/tools"
+    },
+    {
+      "source": "/contact",
+      "destination": "/api/site?p=/contact"
+    },
+    {
+      "source": "/join",
+      "destination": "/api/site?p=/join"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/site?p=/sitemap.xml"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/api/site?p=/robots.txt"
+    },
+    {
+      "source": "/theme.css",
+      "destination": "/api/site?p=/theme.css"
+    },
+    {
+      "source": "/img/:file",
+      "destination": "/api/site?p=/img/:file"
     }
   ]
 }

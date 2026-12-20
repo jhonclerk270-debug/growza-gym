@@ -25,6 +25,8 @@ const VerifyPage = page(() => import('./pages/Money'), 'VerifyPage');
 const ReceiptPage = page(() => import('./pages/Money'), 'ReceiptPage');
 const AlertsPage = page(() => import('./pages/Alerts'), 'AlertsPage');
 const GateScreenPage = page(() => import('./pages/GateScreen'), 'GateScreenPage');
+const WebsitePage = page(() => import('./pages/Website'), 'WebsitePage');
+const LeadsPage = page(() => import('./pages/Leads'), 'LeadsPage');
 
 function Guard({ perm, children }: { perm: Permission; children: ReactNode }) {
   const auth = useAuth(), t = useT();
@@ -51,6 +53,8 @@ export function App() {
             <Route path="members" element={<Guard perm="members.view"><MembersPage /></Guard>} />
             <Route path="members/:id" element={<Guard perm="members.view"><MemberProfilePage /></Guard>} />
             <Route path="alerts" element={<Guard perm="reports.view"><AlertsPage /></Guard>} />
+            <Route path="leads" element={<Guard perm="leads.manage"><LeadsPage /></Guard>} />
+            <Route path="settings/website" element={<Guard perm="settings.edit"><WebsitePage /></Guard>} />
             <Route path="plans" element={<Guard perm="plans.manage"><PlansPage /></Guard>} />
             <Route path="payments" element={<Guard perm="reports.view"><PaymentsPage /></Guard>} />
             <Route path="dues" element={<Guard perm="payments.record"><DuesPage /></Guard>} />

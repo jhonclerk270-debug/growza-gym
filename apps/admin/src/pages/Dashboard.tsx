@@ -27,7 +27,7 @@ export function DashboardPage() {
           ))}
         </section>
       )}
-      <p className="muted sm">{t('dash.phaseNote')} <a href="/">{t('dash.openClassic')}</a> · <a href="/checkin" target="_blank" rel="noopener">{t('nav.gateScreen')}</a></p>
+      <p className="muted sm">{t('dash.phaseNote')} <a href="/admin">{t('dash.openClassic')}</a> · <a href="/checkin" target="_blank" rel="noopener">{t('nav.gateScreen')}</a></p>
     </div>
   );
 }
