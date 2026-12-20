@@ -86,6 +86,7 @@ All written only by the server (`/api/app`). Classic code ignores the new fields
 
 ## Added in Phase 3A (2026-12-20) — nothing renamed or deleted
 - `website/main` — `{ heroTitle, heroText, about, facilities[], testimonials[{name, text}], trainers[{name, title, bio, imageId}], logoImageId, heroImageId, galleryIds[], mapUrl, metaDescription, trialOn, updatedAt }`. Missing doc = empty website (defaults).
+- Later on 2026-12-20, `website/main` also got `kicker`, `stats[{value, label}]` (≤ 4) and `programs[{title, text, imageId}]` (≤ 6); old docs read them as empty.
 - `website/images` — `{ list[{id, at}] }`, the index of uploaded pictures (at most 80). A picture taken off the website is deleted on the next save; one uploaded but never saved is deleted a day later.
 - `siteImages/{id}` — `{ id, dataUrl, at }`, a JPEG data URL under 480 KB; id is 12 random chars and never reused.
 - `leads/{id}` — `{ id, name, phone, email, interest, message, source: website, stage: new|contacted|trial|joined|lost, note, createdAt, updatedAt, updatedBy }`.

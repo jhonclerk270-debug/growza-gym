@@ -22,8 +22,8 @@ export async function getWebsite(store: DocStore): Promise<WebsiteContent> {
   return { ...DEFAULT_WEBSITE, ...(d ?? {}) };
 }
 
-export const imagesIn = (c: Pick<WebsiteContent, 'logoImageId' | 'heroImageId' | 'galleryIds' | 'trainers'>): Set<string> =>
-  new Set([c.logoImageId, c.heroImageId, ...c.galleryIds, ...c.trainers.map(t => t.imageId)].filter(isImageId));
+export const imagesIn = (c: Pick<WebsiteContent, 'logoImageId' | 'heroImageId' | 'galleryIds' | 'trainers' | 'programs'>): Set<string> =>
+  new Set([c.logoImageId, c.heroImageId, ...c.galleryIds, ...c.trainers.map(t => t.imageId), ...c.programs.map(p => p.imageId)].filter(isImageId));
 
 /** Only real JPEG / PNG / WebP data URLs (the admin shrinks every picture to JPEG before upload). */
 const DATA_URL = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;

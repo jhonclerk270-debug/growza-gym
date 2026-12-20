@@ -107,7 +107,8 @@ describe('website pages', () => {
     expect((await call('website.image', { dataUrl: JPEG })).status).toBe(401);
     expect(themeCss('#ffffff')).toContain('--brand-ink:#111');
     expect(themeCss('#102030')).toContain('--brand-ink:#fff');
-    expect(themeCss('red;}body{display:none')).toContain('--brand:#c8f031');
+    expect(themeCss('red;}body{display:none')).toContain('--brand:#ff4d1f');
+    expect(themeCss('#c8f031')).toContain('--brand:#ff4d1f'); // the admin's factory colour → the website's own orange
     expect(esc(`<a href="x">'`)).toBe('&lt;a href=&quot;x&quot;&gt;&#39;');
   });
 });

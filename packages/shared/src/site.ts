@@ -3,12 +3,18 @@ import { z } from 'zod';
 
 /** website/main */
 export interface WebsiteContent {
+  /** Small line above the big heading, e.g. "Lahore's premium fitness club" */
+  kicker: string;
   heroTitle: string;
   heroText: string;
   about: string;
   /** One line each: "Air conditioned", "Separate ladies timing"… */
   facilities: string[];
   testimonials: { name: string; text: string }[];
+  /** Big numbers: { value: "1200+", label: "Members" } (up to 4) */
+  stats: { value: string; label: string }[];
+  /** What the gym offers: strength, cardio, ladies, PT… (up to 6, with a picture) */
+  programs: { title: string; text: string; imageId: string }[];
   trainers: { name: string; title: string; bio: string; imageId: string }[];
   logoImageId: string;
   heroImageId: string;
@@ -23,7 +29,7 @@ export interface WebsiteContent {
 }
 
 export const DEFAULT_WEBSITE: WebsiteContent = {
-  heroTitle: '', heroText: '', about: '', facilities: [], testimonials: [], trainers: [],
+  kicker: '', heroTitle: '', heroText: '', about: '', facilities: [], testimonials: [], stats: [], programs: [], trainers: [],
   logoImageId: '', heroImageId: '', galleryIds: [], mapUrl: '', metaDescription: '', trialOn: true, updatedAt: 0
 };
 
@@ -56,11 +62,14 @@ const line = (max: number) => z.string().trim().max(max).default('');
 const imageRef = z.string().regex(/^([a-z0-9]{12})?$/).default('');
 
 export const websiteSchema = z.object({
+  kicker: line(60),
   heroTitle: line(80),
   heroText: line(240),
   about: line(1500),
   facilities: z.array(z.string().trim().min(1).max(60)).max(16).default([]),
   testimonials: z.array(z.object({ name: z.string().trim().min(1, 'validation.required').max(40), text: z.string().trim().min(1, 'validation.required').max(300) })).max(12).default([]),
+  stats: z.array(z.object({ value: z.string().trim().min(1, 'validation.required').max(12), label: z.string().trim().min(1, 'validation.required').max(30) })).max(4).default([]),
+  programs: z.array(z.object({ title: z.string().trim().min(1, 'validation.required').max(40), text: line(200), imageId: imageRef })).max(6).default([]),
   trainers: z.array(z.object({ name: z.string().trim().min(1, 'validation.required').max(40), title: line(40), bio: line(300), imageId: imageRef })).max(12).default([]),
   logoImageId: imageRef,
   heroImageId: imageRef,

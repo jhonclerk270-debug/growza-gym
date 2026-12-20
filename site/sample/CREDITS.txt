@@ -1,0 +1,5 @@
+Sample pictures for Admin → Website → "Fill with sample content". Replace them with your own gym's photos.
+- hero, g1–g5, g7, g8: Pexels (free to use, Pexels License) — photo ids 1229356, 1552103, 11433060, 13106627, 4162451, 2261477, 1552252, 841130
+- g6: Unsplash (free to use, Unsplash License) — photo CPSjcuuV8E8 by Heidi Erickson
+- t1–t4: AI-generated faces (thispersondoesnotexist.com); these people do not exist.
+Font: Anton (SIL Open Font License), fonts/anton.woff2

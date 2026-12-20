@@ -166,6 +166,11 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - Trial form protection: hidden bot field, "too fast" check, 5 requests per network per 15 minutes, 60 per 15 minutes in all.
 - Tests: 7 new (57 in all).
 
+## Phase 3A+ — Premium website design (2026-12-20, owner's request)
+- New look: dark + brand-colour gradient (the admin's factory lime is replaced by orange on the website only), Anton display font (self-hosted), 3D tilting hero picture with floating number cards, moving words band, count-up numbers, programs cards, 3-step "how to start", plans as a swipeable 3D carousel, trainers carousel, swipeable review cards, gallery, big call-to-action, premium trial form (floating labels, plan cards, success animation). Scroll reveals and parallax; everything still shows without JavaScript and stays still for people who ask for less motion.
+- New website fields (additive): `kicker`, `stats[]`, `programs[]`.
+- Admin → Website: **Fill with sample content** button (sample texts + pictures from `site/sample/`: free Pexels/Unsplash gym photos and AI-generated trainer faces, see `site/sample/CREDITS.txt`). Sample reviews are named "Sample review" on purpose: replace them with real member reviews, and the trainers and numbers with real ones, before sharing the site.
+
 ## 11. Security follow-ups found during this audit
 - ⚠️ The laptop had malware from 4 to 16 December 2026. The live env (`SERVER_PASSWORD`, `ADMIN_PIN`, `FIREBASE_WEB_API_KEY`) was entered on 12 December, and the Vercel CLI login is from then too. **Rotate these before any real gym data goes in.**
 - `D:\growza-gym\.env.8253f30b772c.tmp.local` is a leftover Vercel CLI file (holds only a `VERCEL_OIDC_TOKEN`). It is git-ignored. Delete it after the Vercel re-login.
