@@ -99,7 +99,7 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - ✅ Every settings, branch and staff change and the first setup is logged in `auditLogs` with who, when and before → after. Owner-only screen with date, type and person filters (Phase 1). Member, payment and check-in actions get logged when those move over in Phase 2.
 
 ## 6. Customer site
-- 🟡 6.1 **(P3)** Public website at  (server-rendered, fast on phones): home (hero picture, facilities, about, plans, trainers, reviews, gallery, contact),  (only active plans marked "show on website"), ,  (BMI + daily calories), ,  (free-trial form → Trial requests, then a WhatsApp button), WhatsApp button on every page, Google Maps link, SEO (title, description, Open Graph, schema.org ExerciseGym, sitemap.xml, robots.txt). Language and brand colour from Gym profile, Urdu right-to-left. Content in Admin → Website (owner + manager). ❌ Class timetable (comes with classes).
+- 🟡 6.1 **(P3)** Public website at `/` (server-rendered, fast on phones): home (hero picture, facilities, about, plans, trainers, reviews, gallery, contact), `/plans` (only active plans marked "show on website"), `/gallery`, `/tools` (BMI + daily calories), `/contact`, `/join` (free-trial form → Trial requests, then a WhatsApp button), WhatsApp button on every page, Google Maps link, SEO (title, description, Open Graph, schema.org ExerciseGym, `/sitemap.xml`, `/robots.txt`). Language and brand colour from Gym profile, Urdu right-to-left. Content in Admin → Website (owner + manager). ❌ Class timetable (comes with classes).
 - 🟡 6.2 Member portal: the member card page shows the QR, plan, fee date, status and a 35-day attendance grid. ❌ login, payments, invoices, renew/freeze requests, classes, PT, plans, progress, streaks/badges, referral, notifications, profile, waiver, PWA.
 
 ## 7. Automation / scheduled jobs
@@ -160,9 +160,9 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - Server: actions `gate.status / login / logout / info / newPin / off`; check-in actions are marked `gate: true`. 5 new tests (50 in all).
 
 ## Phase 3A — Public website + trial requests (2026-12-20)
-- Addresses:  is now the website. The classic PIN admin moved from  to **** (same page, same PIN). , ,  and the member card link  are unchanged.
+- Addresses: `/` is now the website. The classic PIN admin moved from `/` to **`/admin`** (same page, same PIN). `/app`, `/checkin`, `/gate` and the member card link `/m.html#k=…` are unchanged.
 - Owner decisions: member login will be email + password; no payment screenshot upload — the member sends amount, method and transaction ID, and the rest of the talk (screenshot, trial booking) happens on the gym's WhatsApp Business.
-- How it works:  renders the pages (vercel.json rewrites , , … here); Vercel's CDN keeps each page 2 minutes, so edits show within about 2 minutes. No inline styles or scripts (CSP unchanged): , , . Pictures are shrunk to JPEG in the browser and served from  with a 1-year cache.
+- How it works: `api/site.ts` renders the pages (vercel.json rewrites `/`, `/plans`, … to it); Vercel's CDN keeps each page 2 minutes, so edits show within about 2 minutes. No inline styles or scripts (CSP unchanged): `/site/site.css`, `/site/site.js`, `/theme.css`. Pictures are shrunk to JPEG in the browser and served from `/img/{id}.jpg` with a 1-year cache.
 - Trial form protection: hidden bot field, "too fast" check, 5 requests per network per 15 minutes, 60 per 15 minutes in all.
 - Tests: 7 new (57 in all).
 
