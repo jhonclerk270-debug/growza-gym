@@ -214,8 +214,9 @@ export function renderPage(page: Page, d: SiteData, query: URLSearchParams = new
           <div class="fl"><input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="30" dir="ltr" placeholder=" " required><label for="f-phone">${esc(t('site.phone'))}</label></div>
           <div class="fl"><input id="f-email" name="email" type="email" autocomplete="email" maxlength="120" dir="ltr" placeholder=" "><label for="f-email">${esc(t('site.emailOpt'))}</label></div>
           <fieldset class="choices"><legend>${esc(t('site.interest'))}</legend>
+            <label><input type="radio" name="interest" value="${esc(t('site.interestTrial'))}"${chosen ? '' : ' checked'}><span><b>${esc(t('site.interestTrial'))}</b><small>${esc(t('site.interestTrialSub'))}</small></span></label>
             ${plans.map(p => `<label><input type="radio" name="interest" value="${esc(p.name)}"${chosen?.id === p.id ? ' checked' : ''}><span><b>${esc(p.name)}</b><small>${esc(price(p))} · ${esc(planLength(p, t))}</small></span></label>`).join('')}
-            <label><input type="radio" name="interest" value=""${chosen ? '' : ' checked'}><span><b>${esc(t('site.interestAny'))}</b></span></label>
+            <label><input type="radio" name="interest" value=""><span><b>${esc(t('site.interestAny'))}</b></span></label>
           </fieldset>
           <div class="fl"><textarea id="f-msg" name="message" rows="3" maxlength="500" placeholder=" "></textarea><label for="f-msg">${esc(t('site.message'))}</label></div>
           <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>

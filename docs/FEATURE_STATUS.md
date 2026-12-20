@@ -182,3 +182,8 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - Footer: menu, contact, hours and a Google Map (search for address + city, or gym name + city). CSP gained `frame-src https://www.google.com` for the map only.
 - Until the owner saves Admin → Website for the first time, the site shows the sample content (pictures from `/site/sample/`); the admin page says so. Sample reviews stay named "Sample review".
 - Hero photo: free Pexels stock photo (AI image sites block automatic downloads); trainer faces are AI-generated.
+
+## Website + leads touch-ups (2026-12-20, owner's request)
+- Hero photo now sits in a clean arch frame with a brand ring (no see-through blending), whole upper body visible on desktop and phone.
+- Trial form: new first choice **Free trial** (picked by default), then the plans, then "Not sure yet".
+- Admin: "Trial requests" renamed **Leads from website** (same `/app/leads` address, same `leads` data). Each card shows name, date, WhatsApp/phone number (big), email, package and their note in labelled boxes, with WhatsApp, Call and Delete. Status chips, notes and "Add as member" were taken off the card at the owner's request; the `stage`/`note` fields stay in the data, untouched.

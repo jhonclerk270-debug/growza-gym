@@ -121,8 +121,8 @@ export const p3en = {
   'web.saved': 'Website saved',
 
   /* trial requests */
-  'nav.leads': 'Trial requests',
-  'leads.help': 'People who asked for a free trial on the website. Call or WhatsApp them, then mark what happened.',
+  'nav.leads': 'Leads from website',
+  'leads.help': 'People who filled the free-trial form on your website. WhatsApp or call them.',
   'leads.none': 'No requests yet.',
   'leads.stage.new': 'New',
   'leads.stage.contacted': 'Contacted',
@@ -138,6 +138,14 @@ export const p3en = {
   'leads.waText': 'Hi {name}, this is {gym}. Thank you for asking about a free trial! When would you like to come?',
   'leads.interest': 'Interested in: {x}',
   'leads.newCount': '{n} new',
+  'site.interestTrial': 'Free trial',
+  'site.interestTrialSub': 'First session free',
+  'leads.phoneLabel': 'WhatsApp / phone',
+  'leads.emailLabel': 'Email',
+  'leads.packageLabel': 'Package',
+  'leads.messageLabel': 'Their note',
+  'leads.noPackage': 'Not sure yet',
+  'leads.noMessage': 'No note',
 
   /* premium website */
   'site.programsTitle': "Programs built for you",

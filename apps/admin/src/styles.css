@@ -333,8 +333,18 @@ fieldset.sub { border: 1px solid var(--line); border-radius: 10px; padding: 14px
 .picgrid li { display: grid; gap: 6px; }
 .picgrid img { inline-size: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
 .sticky-save { position: sticky; inset-block-end: 0; padding-block: 10px; background: linear-gradient(transparent, var(--bg) 40%); }
-.leads { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
-.lead p { margin: 6px 0; }
-.lead .quote { color: var(--muted); border-inline-start: 3px solid var(--line); padding-inline-start: 10px; white-space: pre-wrap; }
-.lead.st-new { border-inline-start: 4px solid var(--accent); }
-.lead .chips button { min-block-size: 36px; padding: 4px 12px; font-size: .9rem; }
+.leads { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); }
+.lead { display: grid; gap: 14px; align-content: start; }
+.lead-head { display: flex; align-items: center; gap: 12px; }
+.lead-head .grow { display: grid; gap: 2px; min-inline-size: 0; }
+.lead-av { flex: none; display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 50%; background: var(--accent); color: var(--accent-ink, #111); font-weight: 800; font-size: 1.15rem; }
+.lead-name { font-size: 1.1rem; overflow-wrap: anywhere; }
+.lead-info { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.lead-info > div { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-inline-size: 0; }
+.lead-info .wide, .lead-info > div:has(.lead-phone) { grid-column: 1 / -1; }
+.lead-info dt { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-block-end: 4px; }
+.lead-info dd { margin: 0; overflow-wrap: anywhere; }
+.lead-phone { font-size: 1.25rem; font-weight: 700; }
+.lead-pkg { display: inline-block; padding: 2px 10px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text); font-weight: 700; }
+.lead-msg { white-space: pre-wrap; }
+.lead-actions { border-block-start: 1px solid var(--line); padding-block-start: 12px; }

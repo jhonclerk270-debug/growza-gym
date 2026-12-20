@@ -120,8 +120,8 @@ export const p3ur: Record<keyof typeof p3en, string> = {
   'web.trialOn': 'فری ٹرائل فارم دکھائیں',
   'web.saved': 'ویب سائٹ محفوظ ہو گئی',
 
-  'nav.leads': 'ٹرائل کی درخواستیں',
-  'leads.help': 'جنہوں نے ویب سائٹ پر فری ٹرائل مانگا۔ کال یا واٹس ایپ کریں، پھر نتیجہ لگائیں۔',
+  'nav.leads': 'ویب سائٹ سے لیڈز',
+  'leads.help': 'جنہوں نے ویب سائٹ پر فری ٹرائل کا فارم بھرا۔ انہیں واٹس ایپ یا کال کریں۔',
   'leads.none': 'ابھی کوئی درخواست نہیں۔',
   'leads.stage.new': 'نئی',
   'leads.stage.contacted': 'رابطہ ہو گیا',
@@ -137,6 +137,14 @@ export const p3ur: Record<keyof typeof p3en, string> = {
   'leads.waText': 'السلام علیکم {name}، یہ {gym} ہے۔ فری ٹرائل کے بارے میں پوچھنے کا شکریہ! آپ کب آنا چاہیں گے؟',
   'leads.interest': 'دلچسپی: {x}',
   'leads.newCount': '{n} نئی',
+  'site.interestTrial': 'فری ٹرائل',
+  'site.interestTrialSub': 'پہلا سیشن مفت',
+  'leads.phoneLabel': 'واٹس ایپ / فون',
+  'leads.emailLabel': 'ای میل',
+  'leads.packageLabel': 'پیکج',
+  'leads.messageLabel': 'ان کا نوٹ',
+  'leads.noPackage': 'ابھی طے نہیں',
+  'leads.noMessage': 'کوئی نوٹ نہیں',
 
   /* premium website */
   'site.programsTitle': "آپ کے لیے پروگرام",

@@ -120,8 +120,8 @@ export const p3hi: Record<keyof typeof p3en, string> = {
   'web.trialOn': 'फ़्री ट्रायल फ़ॉर्म दिखाएँ',
   'web.saved': 'वेबसाइट सेव हो गई',
 
-  'nav.leads': 'ट्रायल की रिक्वेस्ट',
-  'leads.help': 'जिन्होंने वेबसाइट पर फ़्री ट्रायल माँगा। कॉल या व्हाट्सऐप करें, फिर नतीजा लगाएँ।',
+  'nav.leads': 'वेबसाइट से लीड्स',
+  'leads.help': 'जिन्होंने वेबसाइट पर फ़्री ट्रायल का फ़ॉर्म भरा। उन्हें व्हाट्सऐप या कॉल करें।',
   'leads.none': 'अभी कोई रिक्वेस्ट नहीं।',
   'leads.stage.new': 'नई',
   'leads.stage.contacted': 'संपर्क हो गया',
@@ -137,6 +137,14 @@ export const p3hi: Record<keyof typeof p3en, string> = {
   'leads.waText': 'नमस्ते {name}, यह {gym} है। फ़्री ट्रायल के बारे में पूछने का शुक्रिया! आप कब आना चाहेंगे?',
   'leads.interest': 'दिलचस्पी: {x}',
   'leads.newCount': '{n} नई',
+  'site.interestTrial': 'फ़्री ट्रायल',
+  'site.interestTrialSub': 'पहला सेशन मुफ़्त',
+  'leads.phoneLabel': 'व्हाट्सऐप / फ़ोन',
+  'leads.emailLabel': 'ईमेल',
+  'leads.packageLabel': 'पैकेज',
+  'leads.messageLabel': 'उनका नोट',
+  'leads.noPackage': 'अभी तय नहीं',
+  'leads.noMessage': 'कोई नोट नहीं',
 
   /* premium website */
   'site.programsTitle': "आपके लिए प्रोग्राम",
