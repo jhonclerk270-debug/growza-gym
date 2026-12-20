@@ -7,7 +7,7 @@
  */
 import {
   type GymSettings, type Language, type MessageKey, type Plan, type SiteImage, type WebsiteContent,
-  formatMoney, isImageId, toE164, translate
+  formatMoney, isImageId, sampleWebsite, toE164, translate
 } from '../packages/shared/src/index.js';
 import type { Deps } from './def.js';
 import { listPlans } from './gym.js';
@@ -27,7 +27,9 @@ const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"
 export const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, c => ESC[c] ?? c);
 const paras = (s: string) => s.split(/\n{2,}|\r\n\r\n/).map(p => p.trim()).filter(Boolean).map(p => `<p>${esc(p).replace(/\r?\n/g, '<br>')}</p>`).join('');
 const lines = (s: string) => esc(s).replace(/\r?\n/g, '<br>');
-const img = (id: string) => `/img/${id}.jpg`;
+/** A picture reference: an uploaded picture id, or "s:name" for a sample picture in site/sample/. */
+const hasPic = (id: string) => isImageId(id) || /^s:[a-z0-9]+$/.test(id);
+const img = (id: string) => (id.startsWith('s:') ? `/site/sample/${id.slice(2)}.jpg` : `/img/${id}.jpg`);
 const digits = (s: string, code: string) => toE164(s, code).replace(/\D/g, '');
 const pad = (n: number) => String(n).padStart(2, '0');
 /** Only http(s) links leave the page (no javascript: links from settings). */
@@ -41,6 +43,12 @@ const social = (u: string, site: 'instagram.com' | 'facebook.com') => {
 const ARROW = '<svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const PLUS = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg>';
 const CHECK = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.2 4.2L19 7"/></svg>';
+const STAT_ICONS = [
+  '<path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm13 9v-1a4 4 0 0 0-3-3.9M15 4.1a3 3 0 0 1 0 5.8"/>',
+  '<path d="M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12Zm-3.5-1.1L7 22l5-3 5 3-1.5-8.1"/>',
+  '<path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm0-15v5l3 2"/>',
+  '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8Z"/>'
+].map(p => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`);
 const WA_ICON = '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></svg>';
 
 /** Brand colour + a readable text colour on it. */
@@ -124,7 +132,7 @@ export function renderPage(page: Page, d: SiteData, query: URLSearchParams = new
         ${p.description ? p.description.split(/\r?\n|\.\s+/).map(x => x.trim().replace(/\.$/, '')).filter(Boolean).slice(0, 4).map(x => `<li>${CHECK}<span>${esc(x)}</span></li>`).join('') : ''}
       </ul>
       <div class="plan-cta">
-        <a class="btn${featured ? '' : ' ghost'}" href="/join?plan=${encodeURIComponent(p.id)}">${esc(t('site.choose'))} ${ARROW}</a>
+        <a class="btn${featured ? '' : ' ghost'}" href="/?plan=${encodeURIComponent(p.id)}#join" data-plan="${esc(p.name)}">${esc(t('site.choose'))} ${ARROW}</a>
         ${wa ? `<a class="txt" href="${esc(waLink(t('site.waPlan', { gym, plan: p.name })))}" rel="noopener" target="_blank">${esc(t('leads.whatsapp'))}</a>` : ''}
       </div>
     </article>`;
@@ -158,7 +166,7 @@ export function renderPage(page: Page, d: SiteData, query: URLSearchParams = new
         <h2>${esc(t('site.ctaBandTitle'))}</h2>
         <p>${esc(t('site.ctaBandText'))}</p>
         <div class="row center">
-          <a class="btn dark magnet" href="/join">${esc(t('site.ctaTrial'))} ${ARROW}</a>
+          <a class="btn dark magnet" href="/#join">${esc(t('site.ctaTrial'))} ${ARROW}</a>
           ${wa ? `<a class="btn outline-ink" href="${esc(waLink(t('site.waHello', { gym })))}" rel="noopener" target="_blank">${esc(t('site.ctaWhatsApp'))}</a>` : ''}
         </div>
       </div>
@@ -177,10 +185,51 @@ export function renderPage(page: Page, d: SiteData, query: URLSearchParams = new
     ? `<div class="marquee" aria-hidden="true"><div class="track">${[0, 1].map(() => `<div class="run">${marqueeWords.map(x => `<span>${esc(x)}</span><i>${PLUS}</i>`).join('')}</div>`).join('')}</div></div>`
     : '';
 
+  const contactItems = [
+    tel ? `<li><a href="tel:${esc(tel)}">${esc(t('site.call'))}: <span dir="ltr">${esc(s.phone || s.whatsapp)}</span></a></li>` : '',
+    wa ? `<li><a href="${esc(waLink(t('site.waHello', { gym })))}" rel="noopener" target="_blank">${esc(t('site.ctaWhatsApp'))}</a></li>` : '',
+    s.email ? `<li><a href="mailto:${esc(s.email)}">${esc(t('site.email'))}: <span dir="ltr">${esc(s.email)}</span></a></li>` : '',
+    social(s.instagram, 'instagram.com') ? `<li><a href="${esc(social(s.instagram, 'instagram.com'))}" rel="noopener" target="_blank">Instagram</a></li>` : '',
+    social(s.facebook, 'facebook.com') ? `<li><a href="${esc(social(s.facebook, 'facebook.com'))}" rel="noopener" target="_blank">Facebook</a></li>` : ''
+  ].join('');
+  const mapQuery = [s.address, s.city].filter(Boolean).join(', ') || [gym, s.city].filter(Boolean).join(' ');
+
+  const pick = query.get('plan') ?? '';
+  const chosen = plans.find(p => p.id === pick);
+  const perks = t('site.trialPerks').split('·').map(x => x.trim()).filter(Boolean);
+  const joinBlock = `
+    <section class="join" id="join">
+      <div class="orb o1" aria-hidden="true"></div>
+      <div class="wrap join-grid">
+        <div class="join-copy" data-reveal>
+          <p class="eyebrow">${esc(t('site.join'))}</p>
+          <h2 class="split">${splitTitle(t('site.trialTitle'))}</h2>
+          <p class="lead">${esc(w.trialOn ? t('site.trialText') : t('site.trialOff'))}</p>
+          <ul class="perks">${perks.map(p => `<li>${CHECK}<span>${esc(p)}</span></li>`).join('')}</ul>
+          ${wa ? `<p id="wa-after"><a class="btn ghost" href="${esc(waLink(t('site.waHello', { gym })))}" rel="noopener" target="_blank">${esc(t('site.ctaWhatsApp'))}</a></p>` : ''}
+        </div>
+        ${w.trialOn ? `
+        <form class="glass form trial" id="trial" novalidate data-reveal="zoom">
+          <div class="fl"><input id="f-name" name="name" autocomplete="name" maxlength="60" placeholder=" " required><label for="f-name">${esc(t('site.name'))}</label></div>
+          <div class="fl"><input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="30" dir="ltr" placeholder=" " required><label for="f-phone">${esc(t('site.phone'))}</label></div>
+          <div class="fl"><input id="f-email" name="email" type="email" autocomplete="email" maxlength="120" dir="ltr" placeholder=" "><label for="f-email">${esc(t('site.emailOpt'))}</label></div>
+          <fieldset class="choices"><legend>${esc(t('site.interest'))}</legend>
+            ${plans.map(p => `<label><input type="radio" name="interest" value="${esc(p.name)}"${chosen?.id === p.id ? ' checked' : ''}><span><b>${esc(p.name)}</b><small>${esc(price(p))} · ${esc(planLength(p, t))}</small></span></label>`).join('')}
+            <label><input type="radio" name="interest" value=""${chosen ? '' : ' checked'}><span><b>${esc(t('site.interestAny'))}</b></span></label>
+          </fieldset>
+          <div class="fl"><textarea id="f-msg" name="message" rows="3" maxlength="500" placeholder=" "></textarea><label for="f-msg">${esc(t('site.message'))}</label></div>
+          <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+          <button class="btn big magnet" type="submit"><span class="lbl">${esc(t('site.send'))}</span> ${ARROW}</button>
+          <p class="out" role="status" aria-live="polite"></p>
+        </form>` : ''}
+      </div>
+    </section>`;
+
   let main = '';
   if (page === '/') {
     const title = w.heroTitle || gym;
     const [st1, st2] = w.stats;
+    const faces = w.trainers.filter(x => hasPic(x.imageId)).slice(0, 4);
     main = `
     <section class="hero" data-glow>
       <div class="orb o1" aria-hidden="true"></div><div class="orb o2" aria-hidden="true"></div>
@@ -191,33 +240,33 @@ export function renderPage(page: Page, d: SiteData, query: URLSearchParams = new
           <h1 class="split">${splitTitle(title)}</h1>
           ${w.heroText ? `<p class="lead">${esc(w.heroText)}</p>` : !ready ? `<p class="lead">${esc(t('site.notReady'))}</p>` : ''}
           <div class="row">
-            <a class="btn big magnet" href="/join">${esc(t('site.ctaTrial'))} ${ARROW}</a>
-            <a class="btn big ghost" href="/plans">${esc(t('site.ctaPlans'))}</a>
+            <a class="btn big magnet" href="#join">${esc(t('site.ctaTrial'))} ${ARROW}</a>
+            <a class="btn big ghost" href="#plans">${esc(t('site.ctaPlans'))}</a>
           </div>
+          ${faces.length && st1 ? `<div class="trust"><span class="avs" aria-hidden="true">${faces.map(x => `<img src="${img(x.imageId)}" alt="" width="44" height="44">`).join('')}</span><p>${statValue(st1.value)} <span>${esc(st1.label)}</span></p></div>` : ''}
         </div>
         <div class="hero-visual" data-tilt>
           <div class="stage">
-            <div class="frame">${isImageId(w.heroImageId) ? `<img src="${img(w.heroImageId)}" alt="" fetchpriority="high" width="700" height="875">` : '<span class="frame-art" aria-hidden="true"></span>'}</div>
-            ${st1 ? `<div class="float f1 glass">${statValue(st1.value)}<span>${esc(st1.label)}</span></div>` : ''}
-            ${st2 ? `<div class="float f2 glass">${statValue(st2.value)}<span>${esc(st2.label)}</span></div>` : ''}
-            <div class="float f3 glass chip"><span class="pulse" aria-hidden="true"></span>${esc(t('site.join'))}</div>
+            <div class="halo" aria-hidden="true"></div>
+            ${hasPic(w.heroImageId) ? `<img class="cutout" src="${img(w.heroImageId)}" alt="" fetchpriority="high" width="800" height="1200">` : '<span class="frame-art" aria-hidden="true"></span>'}
+            ${st2 ? `<div class="float f1 glass">${statValue(st2.value)}<span>${esc(st2.label)}</span></div>` : ''}
+            <div class="float f2 glass kcal-card" aria-hidden="true"><span>${esc(t('site.heroCard'))}</span><b>870 <small>kcal</small></b><div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+            <a class="float f3 glass chip" href="#join"><span class="pulse" aria-hidden="true"></span>${esc(t('site.join'))}</a>
           </div>
         </div>
       </div>
-      <a class="scroll-cue" href="#after-hero"><span aria-hidden="true"></span>${esc(t('site.scroll'))}</a>
+      ${w.stats.length ? `<div class="wrap"><div class="hero-stats glass">${w.stats.map((x, i) => `<div class="hs"><span class="hs-ico">${STAT_ICONS[i % 4]}</span><div>${statValue(x.value)}<span>${esc(x.label)}</span></div></div>`).join('')}</div></div>` : ''}
     </section>
     ${marquee}
-    <div id="after-hero"></div>
-    ${w.stats.length ? `<section class="wrap"><div class="stats">${w.stats.map(x => `<div class="stat" data-reveal>${statValue(x.value)}<span>${esc(x.label)}</span></div>`).join('')}</div></section>` : ''}
-    ${w.programs.length ? `<section class="wrap">${head(t('site.why'), t('site.programsTitle'), `<a class="btn ghost" href="/plans">${esc(t('site.ctaPlans'))} ${ARROW}</a>`)}
+    ${w.programs.length ? `<section class="wrap">${head(t('site.why'), t('site.programsTitle'), `<a class="btn ghost" href="#plans">${esc(t('site.ctaPlans'))} ${ARROW}</a>`)}
       <div class="programs">${w.programs.map((p, i) => `
         <article class="prog${i === 2 ? ' hot' : ''}" data-reveal="rise">
-          ${isImageId(p.imageId) ? `<img src="${img(p.imageId)}" alt="" loading="lazy" width="480" height="600">` : ''}
+          ${hasPic(p.imageId) ? `<img src="${img(p.imageId)}" alt="" loading="lazy" width="480" height="600">` : ''}
           <div class="prog-in"><p class="num">${pad(i + 1)}</p><h3>${esc(p.title)}</h3>${p.text ? `<p>${esc(p.text)}</p>` : ''}</div>
         </article>`).join('')}</div></section>` : ''}
     ${w.about || w.facilities.length ? `<section class="wrap about">
       <div class="about-copy" data-reveal>
-        <p class="eyebrow">${esc(t('site.about'))}</p><h2>${esc(w.programs.length ? t('site.why') : t('site.about'))}</h2>${paras(w.about)}
+        <p class="eyebrow">${esc(t('site.about'))}</p><h2>${esc(t('site.why'))}</h2>${paras(w.about)}
         ${w.facilities.length ? `<ul class="facts">${w.facilities.map(f => `<li data-reveal>${CHECK}<span>${esc(f)}</span></li>`).join('')}</ul>` : ''}
       </div>
       ${w.galleryIds.length >= 2 ? `<div class="about-pics" aria-hidden="true">
@@ -226,11 +275,11 @@ export function renderPage(page: Page, d: SiteData, query: URLSearchParams = new
       </div>` : ''}
     </section>` : ''}
     ${steps}
-    <section class="wrap">${head(t('site.plans'), t('site.plansTitle'))}${plansCarousel}</section>
-    ${w.trainers.length ? `<section class="wrap">${head(t('site.trainers'), t('site.trainers'), w.trainers.length > 2 ? carouselNav(t('site.trainers')) : '')}
+    <section class="wrap" id="plans">${head(t('site.plans'), t('site.plansTitle'))}${plansCarousel}</section>
+    ${w.trainers.length ? `<section class="wrap">${head(t('site.trainers'), t('site.trainers'), w.trainers.length > 1 ? carouselNav(t('site.trainers')) : '')}
       <div class="carousel people" data-carousel><div class="track">${w.trainers.map(tr => `
         <article class="person" tabindex="0">
-          ${isImageId(tr.imageId) ? `<img src="${img(tr.imageId)}" alt="${esc(tr.name)}" loading="lazy" width="420" height="520">` : `<span class="initial" aria-hidden="true">${esc(tr.name.slice(0, 1))}</span>`}
+          ${hasPic(tr.imageId) ? `<img src="${img(tr.imageId)}" alt="${esc(tr.name)}" loading="lazy" width="420" height="520">` : `<span class="initial" aria-hidden="true">${esc(tr.name.slice(0, 1))}</span>`}
           <div class="person-in"><h3>${esc(tr.name)}</h3>${tr.title ? `<p class="role">${esc(tr.title)}</p>` : ''}${tr.bio ? `<p class="bio">${lines(tr.bio)}</p>` : ''}</div>
         </article>`).join('')}</div></div></section>` : ''}
     ${w.testimonials.length ? `<section class="wrap reviews">
@@ -243,8 +292,7 @@ export function renderPage(page: Page, d: SiteData, query: URLSearchParams = new
       </div>
     </section>` : ''}
     ${w.galleryIds.length ? `<section class="wrap">${head(t('site.gallery'), t('site.galleryTitle'), w.galleryIds.length > 6 ? `<a class="btn ghost" href="/gallery">${esc(t('site.gallery'))} ${ARROW}</a>` : '')}${galleryBlock(w.galleryIds.slice(0, 6))}</section>` : ''}
-    ${ctaBand}
-    <section class="wrap">${head(t('site.findUs'), t('site.contact'))}${contactBlock}</section>`;
+    ${joinBlock}`;
   } else if (page === '/plans') {
     main = `${pageHead(t('site.plansTitle'))}
     <section class="wrap"><div class="plan-grid">${plans.length ? plans.map((p, i) => `<div data-reveal="rise">${planCard(p, i, i === featuredIdx)}</div>`).join('') : `<p class="muted">${esc(t('site.plansNone'))}</p>`}</div></section>
@@ -286,36 +334,7 @@ export function renderPage(page: Page, d: SiteData, query: URLSearchParams = new
       <p class="muted note">${esc(t('site.toolsNote'))}</p>
     </section>${ctaBand}`;
   } else if (page === '/join') {
-    const pick = query.get('plan') ?? '';
-    const chosen = plans.find(p => p.id === pick);
-    const perks = t('site.trialPerks').split('·').map(x => x.trim()).filter(Boolean);
-    main = `
-    <section class="join">
-      <div class="orb o1" aria-hidden="true"></div>
-      <div class="wrap join-grid">
-        <div class="join-copy" data-reveal>
-          <p class="eyebrow">${esc(gym)}</p>
-          <h1 class="split">${splitTitle(t('site.trialTitle'))}</h1>
-          <p class="lead">${esc(w.trialOn ? t('site.trialText') : t('site.trialOff'))}</p>
-          <ul class="perks">${perks.map(p => `<li>${CHECK}<span>${esc(p)}</span></li>`).join('')}</ul>
-          ${wa ? `<p id="wa-after"><a class="btn ghost" href="${esc(waLink(t('site.waHello', { gym })))}" rel="noopener" target="_blank">${esc(t('site.ctaWhatsApp'))}</a></p>` : ''}
-        </div>
-        ${w.trialOn ? `
-        <form class="glass form trial" id="trial" novalidate data-reveal="zoom">
-          <div class="fl"><input id="f-name" name="name" autocomplete="name" maxlength="60" placeholder=" " required><label for="f-name">${esc(t('site.name'))}</label></div>
-          <div class="fl"><input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="30" dir="ltr" placeholder=" " required><label for="f-phone">${esc(t('site.phone'))}</label></div>
-          <div class="fl"><input id="f-email" name="email" type="email" autocomplete="email" maxlength="120" dir="ltr" placeholder=" "><label for="f-email">${esc(t('site.emailOpt'))}</label></div>
-          <fieldset class="choices"><legend>${esc(t('site.interest'))}</legend>
-            ${plans.map(p => `<label><input type="radio" name="interest" value="${esc(p.name)}"${chosen?.id === p.id ? ' checked' : ''}><span><b>${esc(p.name)}</b><small>${esc(price(p))} · ${esc(planLength(p, t))}</small></span></label>`).join('')}
-            <label><input type="radio" name="interest" value=""${chosen ? '' : ' checked'}><span><b>${esc(t('site.interestAny'))}</b></span></label>
-          </fieldset>
-          <div class="fl"><textarea id="f-msg" name="message" rows="3" maxlength="500" placeholder=" "></textarea><label for="f-msg">${esc(t('site.message'))}</label></div>
-          <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
-          <button class="btn big magnet" type="submit"><span class="lbl">${esc(t('site.send'))}</span> ${ARROW}</button>
-          <p class="out" role="status" aria-live="polite"></p>
-        </form>` : ''}
-      </div>
-    </section>`;
+    main = joinBlock;
   }
 
   /** Text site.js needs (no inline script: a JSON data block is never run). */
@@ -329,8 +348,8 @@ export function renderPage(page: Page, d: SiteData, query: URLSearchParams = new
     '@context': 'https://schema.org', '@type': 'ExerciseGym', name: gym, url: `${d.origin}/`,
     ...(s.phone ? { telephone: tel } : {}), ...(s.email ? { email: s.email } : {}),
     ...(s.address || s.city ? { address: { '@type': 'PostalAddress', streetAddress: s.address, addressLocality: s.city } } : {}),
-    ...(isImageId(w.heroImageId) ? { image: d.origin + img(w.heroImageId) } : {}),
-    ...(isImageId(w.logoImageId) ? { logo: d.origin + img(w.logoImageId) } : {})
+    ...(hasPic(w.heroImageId) ? { image: d.origin + img(w.heroImageId) } : {}),
+    ...(hasPic(w.logoImageId) ? { logo: d.origin + img(w.logoImageId) } : {})
   };
   const json = (o: unknown) => JSON.stringify(o).replace(/</g, '\\u003c');
 
@@ -346,8 +365,8 @@ export function renderPage(page: Page, d: SiteData, query: URLSearchParams = new
 <meta property="og:title" content="${esc(titleOf[page])}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(url)}">
-${isImageId(w.heroImageId) ? `<meta property="og:image" content="${esc(d.origin + img(w.heroImageId))}">` : ''}
-${isImageId(w.logoImageId) ? `<link rel="icon" href="${img(w.logoImageId)}">` : ''}
+${hasPic(w.heroImageId) ? `<meta property="og:image" content="${esc(d.origin + img(w.heroImageId))}">` : ''}
+${hasPic(w.logoImageId) ? `<link rel="icon" href="${img(w.logoImageId)}">` : ''}
 <meta name="theme-color" content="#0a0a0b">
 <link rel="preload" href="/site/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site/site.css">
@@ -361,20 +380,25 @@ ${isImageId(w.logoImageId) ? `<link rel="icon" href="${img(w.logoImageId)}">` : 
 <div class="progress" aria-hidden="true"><span></span></div>
 <header class="top">
   <div class="wrap bar">
-    <a class="logo" href="/">${isImageId(w.logoImageId) ? `<img src="${img(w.logoImageId)}" alt="" width="40" height="40">` : `<span class="mark" aria-hidden="true">${esc(gym.slice(0, 1))}</span>`}<span>${esc(gym)}</span></a>
+    <a class="logo" href="/">${hasPic(w.logoImageId) ? `<img src="${img(w.logoImageId)}" alt="" width="40" height="40">` : `<span class="mark" aria-hidden="true">${esc(gym.slice(0, 1))}</span>`}<span>${esc(gym)}</span></a>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav"><span class="burger" aria-hidden="true"></span>${esc(t('site.menu'))}</button>
     <nav id="nav" aria-label="${esc(t('site.menu'))}">
       ${nav.map(([href, k]) => `<a href="${href}"${href === page ? ' aria-current="page"' : ''}>${esc(t(k))}</a>`).join('')}
-      <a class="btn" href="/join"${page === '/join' ? ' aria-current="page"' : ''}>${esc(t('site.join'))}</a>
+      <a class="btn" href="/#join"${page === '/join' ? ' aria-current="page"' : ''}>${esc(t('site.join'))}</a>
     </nav>
   </div>
 </header>
 <main id="main">${main}</main>
 <footer class="foot">
   <div class="wrap foot-grid">
-    <div><a class="logo" href="/"><span class="mark" aria-hidden="true">${esc(gym.slice(0, 1))}</span><span>${esc(gym)}</span></a>${w.heroText ? `<p class="muted">${esc(w.heroText)}</p>` : ''}</div>
-    <nav aria-label="${esc(gym)}">${nav.map(([href, k]) => `<a href="${href}">${esc(t(k))}</a>`).join('')}<a href="/join">${esc(t('site.join'))}</a></nav>
+    <div class="foot-brand"><a class="logo" href="/"><span class="mark" aria-hidden="true">${esc(gym.slice(0, 1))}</span><span>${esc(gym)}</span></a>${w.heroText ? `<p class="muted">${esc(w.heroText)}</p>` : ''}<a class="btn" href="/#join">${esc(t('site.ctaTrial'))} ${ARROW}</a></div>
+    <div><h3>${esc(t('site.menu'))}</h3><nav class="foot-nav" aria-label="${esc(gym)}">${nav.map(([href, k]) => `<a href="${href}">${esc(t(k))}</a>`).join('')}<a href="/#join">${esc(t('site.join'))}</a></nav></div>
+    <div><h3>${esc(t('site.contact'))}</h3>${s.address || s.city ? `<p class="muted">${lines([s.address, s.city].filter(Boolean).join('\n'))}</p>` : ''}<ul class="links">${contactItems}</ul>${s.openingHours ? `<h3 class="mt">${esc(t('site.hours'))}</h3><p class="muted">${lines(s.openingHours)}</p>` : ''}</div>
   </div>
+  ${mapQuery ? `<div class="wrap"><div class="map">
+    <iframe src="https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&amp;output=embed" title="${esc(t('site.findUs'))}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+    ${mapUrl ? `<a class="btn map-btn" href="${esc(mapUrl)}" rel="noopener" target="_blank">${esc(t('site.openMap'))} ${ARROW}</a>` : ''}
+  </div></div>` : ''}
   <p class="foot-giant" aria-hidden="true">${esc(gym)}</p>
   <div class="wrap"><p class="muted small">${esc(t('site.copyright', { year: new Date().getUTCFullYear(), gym }))}</p></div>
 </footer>
@@ -416,7 +440,7 @@ export function createSiteHandler(getDeps: () => Deps) {
       }
       if (path === '/sitemap.xml') {
         const o = originOf(req);
-        return out(res, 200, 'application/xml; charset=utf-8', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${SITE_PAGES.map(p => `<url><loc>${esc(o + p)}</loc></url>`).join('')}</urlset>\n`);
+        return out(res, 200, 'application/xml; charset=utf-8', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${SITE_PAGES.filter(p => p !== '/join').map(p => `<url><loc>${esc(o + p)}</loc></url>`).join('')}</urlset>\n`);
       }
       if (!deps.configured) return out(res, 503, 'text/plain; charset=utf-8', 'The website is being set up.', 'no-store');
       const { store } = deps;
@@ -431,7 +455,16 @@ export function createSiteHandler(getDeps: () => Deps) {
       }
       if (path === '/theme.css') return out(res, 200, 'text/css; charset=utf-8', themeCss((await getSettings(store)).brandColor));
 
-      const [s, w, all] = await Promise.all([getSettings(store), getWebsite(store), listPlans(store)]);
+      if (path === '/join') {
+        const plan = query.get('plan');
+        res.statusCode = 301;
+        res.setHeader('Location', `/${plan && /^[\w-]{1,40}$/.test(plan) ? `?plan=${plan}` : ''}#join`);
+        res.setHeader('Cache-Control', CACHE);
+        return res.end();
+      }
+      const [s, saved, all] = await Promise.all([getSettings(store), getWebsite(store), listPlans(store)]);
+      // Until the owner saves Admin → Website once, the site shows the sample content (site/sample/ pictures).
+      const w = saved.updatedAt ? saved : sampleWebsite(s.name || 'Gym', s.city, n => `s:${n}`);
       const d: SiteData = { s, w, plans: all.filter(p => p.active && p.visibleOnWebsite), origin: originOf(req) };
       if ((SITE_PAGES as readonly string[]).includes(path)) return out(res, 200, 'text/html; charset=utf-8', renderPage(path as Page, d, query));
       return out(res, 404, 'text/html; charset=utf-8', renderNotFound(d), 'public, max-age=0, s-maxage=60');

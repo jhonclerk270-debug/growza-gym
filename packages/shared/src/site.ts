@@ -97,6 +97,45 @@ export const leadUpdateSchema = z.object({
   note: line(500)
 });
 
+/* ---------- sample content ---------- */
+/** Files in site/sample/ (free stock gym photos and AI-generated faces, see CREDITS.txt). */
+export const SAMPLE_PICTURES = ['hero', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8', 'g9', 't1', 't2', 't3', 't4'] as const;
+export type SamplePicture = (typeof SAMPLE_PICTURES)[number];
+
+/**
+ * What the website shows before the owner saves anything, and what Admin → Website → "Fill with sample content" fills in.
+ * `id` turns a sample picture name into an image reference. Reviews are named "Sample review" on purpose: they are not real.
+ */
+export function sampleWebsite(gym: string, city: string, id: (name: SamplePicture) => string): WebsiteContent {
+  return {
+    kicker: `Premium fitness club${city ? ` · ${city}` : ''}`,
+    heroTitle: 'Build your strongest self',
+    heroText: `Modern machines, certified coaches and a plan made just for you. Strength, fat loss, ladies timing and personal training under one roof at ${gym}. Your first session is free.`,
+    about: `${gym} is a clean, friendly gym for beginners and athletes alike. Our coaches build a simple plan for your goal and check on you every week.\n\nSeparate ladies timing, personal training and diet charts are all under one roof.`,
+    facilities: ['Air conditioned', 'Separate ladies timing', 'Certified trainers', 'Free parking', 'Showers & lockers', 'Diet charts'],
+    stats: [{ value: '1200+', label: 'Active members' }, { value: '15+', label: 'Expert coaches' }, { value: '6 AM', label: 'Doors open' }, { value: '98%', label: 'Stay after month one' }],
+    programs: [
+      { title: 'Strength & muscle', text: 'Free weights, machines and a coach to fix your form.', imageId: id('g9') },
+      { title: 'Fat loss & cardio', text: 'Circuits, treadmills and a diet chart that fits your day.', imageId: id('g6') },
+      { title: 'Personal training', text: 'One coach, one plan, faster results.', imageId: id('g1') },
+      { title: 'Ladies fitness', text: 'Separate timing with female trainers.', imageId: id('g3') }
+    ],
+    trainers: [
+      { name: 'Hamza Ali', title: 'Head strength coach', bio: '10 years of powerlifting. Loves teaching beginners the right form.', imageId: id('t1') },
+      { name: 'Ayesha Khan', title: 'Ladies trainer', bio: 'Fat loss, toning and yoga for the ladies timing.', imageId: id('t2') },
+      { name: 'Tariq Mehmood', title: 'Senior coach', bio: '20 years in the gym. Rehab, mobility and safe lifting.', imageId: id('t3') },
+      { name: 'Bilal Ahmed', title: 'Nutrition coach', bio: 'Simple diet charts with food you already eat.', imageId: id('t4') }
+    ],
+    testimonials: [
+      { name: 'Sample review', text: 'Write what a real member said here. Example: lost 12 kg in 4 months and the coaches really care.' },
+      { name: 'Sample review', text: 'Write a second real review here. Example: the ladies timing is perfect and the gym is always clean.' },
+      { name: 'Sample review', text: 'Write a third real review here. Example: friendly staff, modern machines and no waiting.' }
+    ],
+    logoImageId: '', heroImageId: id('hero'), galleryIds: (['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8'] as const).map(id),
+    mapUrl: '', metaDescription: '', trialOn: true, updatedAt: 0
+  };
+}
+
 /* ---------- website tools ---------- */
 export function bmi(heightCm: number, weightKg: number): number {
   if (!(heightCm >= 80 && heightCm <= 250 && weightKg >= 20 && weightKg <= 350)) return 0;

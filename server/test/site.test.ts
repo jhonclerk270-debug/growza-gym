@@ -73,10 +73,23 @@ describe('website pages', () => {
     const plans = (await get('/plans')).text;
     expect(plans).toContain('Shown &lt;b&gt;Plan&lt;/b&gt;'); // home shows the first 3 only
     expect(plans).not.toContain('Hidden plan');
-    for (const p of ['/gallery', '/tools', '/contact', '/join']) expect((await get(`/api/site?p=${p}`)).status).toBe(200);
+    for (const p of ['/gallery', '/tools', '/contact']) expect((await get(`/api/site?p=${p}`)).status).toBe(200);
     expect((await get('/api/site?p=/nope')).status).toBe(404);
     expect((await get('/robots.txt')).text).toContain('Disallow: /app/');
     expect((await get('/sitemap.xml')).text).toContain('<loc>https://gym.example.com/plans</loc>');
+  });
+
+  it('shows sample content until the first save, has the trial form and map on the home page, and sends /join there', async () => {
+    await owner();
+    const home = (await get('/')).text;
+    expect(home).toContain('/site/sample/hero.jpg');
+    expect(home).toContain('Sample review'); // never passed off as a real review
+    expect(home).toContain('id="trial"');
+    expect(home).toContain('https://www.google.com/maps?q=');
+    const j = await get('/api/site?p=/join&plan=p123');
+    expect(j.status).toBe(301);
+    expect(j.headers.location).toBe('/?plan=p123#join');
+    expect((await get('/sitemap.xml')).text).not.toContain('/join');
   });
 
   it('refuses non-https map links and unknown pictures', async () => {

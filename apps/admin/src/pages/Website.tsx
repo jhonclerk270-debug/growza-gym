@@ -1,5 +1,5 @@
 /** Admin → Website: the texts, pictures, trainers and reviews of the public website at /. */
-import { type WebsiteContent, websiteSchema } from '@gym/shared';
+import { SAMPLE_PICTURES, sampleWebsite, type WebsiteContent, websiteSchema } from '@gym/shared';
 import { type FormEvent, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { useSession } from '../auth';
@@ -30,39 +30,6 @@ async function shrink(file: Blob, side: number): Promise<string> {
 
 type Form = Omit<WebsiteContent, 'facilities' | 'updatedAt'> & { facilities: string };
 
-/** Sample texts and pictures (site/sample/*) so the owner can see the design before writing their own. */
-function sampleContent(gym: string, city: string, id: (name: string) => string): Omit<Form, 'mapUrl' | 'trialOn' | 'logoImageId'> {
-  const g = (n: number) => id(`g${n}`);
-  return {
-    kicker: `Premium fitness club${city ? ` · ${city}` : ''}`,
-    heroTitle: 'Forge your best self',
-    heroText: `Modern machines, expert coaches and a plan made for you. Train at ${gym}: your first session is free.`,
-    about: `${gym} is a clean, friendly gym for beginners and athletes alike. Our coaches build a simple plan for your goal and check on you every week.\n\nSeparate ladies timing, personal training and diet charts are all under one roof.`,
-    facilities: ['Air conditioned', 'Separate ladies timing', 'Certified trainers', 'Free parking', 'Showers & lockers', 'Diet charts'].join('\n'),
-    stats: [{ value: '1200+', label: 'Active members' }, { value: '15+', label: 'Expert coaches' }, { value: '6 AM', label: 'Doors open' }, { value: '98%', label: 'Stay after month one' }],
-    programs: [
-      { title: 'Strength & muscle', text: 'Free weights, machines and a coach to fix your form.', imageId: g(2) },
-      { title: 'Fat loss & cardio', text: 'Circuits, treadmills and a diet chart that fits your day.', imageId: g(6) },
-      { title: 'Personal training', text: 'One coach, one plan, faster results.', imageId: g(1) },
-      { title: 'Ladies fitness', text: 'Separate timing with female trainers.', imageId: g(3) }
-    ],
-    trainers: [
-      { name: 'Hamza Ali', title: 'Head strength coach', bio: '10 years of powerlifting. Loves teaching beginners the right form.', imageId: id('t1') },
-      { name: 'Ayesha Khan', title: 'Ladies trainer', bio: 'Fat loss, toning and yoga for the ladies timing.', imageId: id('t2') },
-      { name: 'Tariq Mehmood', title: 'Senior coach', bio: '20 years in the gym. Rehab, mobility and safe lifting.', imageId: id('t3') },
-      { name: 'Bilal Ahmed', title: 'Nutrition coach', bio: 'Simple diet charts with food you already eat.', imageId: id('t4') }
-    ],
-    testimonials: [
-      { name: 'Sample review', text: 'Write what a real member said here. Example: lost 12 kg in 4 months and the coaches really care.' },
-      { name: 'Sample review', text: 'Write a second real review here. Example: the ladies timing is perfect and the gym is always clean.' },
-      { name: 'Sample review', text: 'Write a third real review here. Example: friendly staff, modern machines and no waiting.' }
-    ],
-    heroImageId: id('hero'),
-    galleryIds: [1, 2, 3, 4, 5, 6, 7, 8].map(g),
-    metaDescription: ''
-  };
-}
-
 export function WebsitePage() {
   const { data, error, reload } = useLoad(() => api('website.get').then(r => r.content));
   if (error) return <LoadError error={error} retry={reload} />;
@@ -81,14 +48,15 @@ function Editor({ initial }: { initial: WebsiteContent }) {
     if (!window.confirm(t('web.sampleAsk'))) return;
     setErr(''); setUploading('sample');
     try {
-      const names = ['hero', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8', 't1', 't2', 't3', 't4'];
+      const names = SAMPLE_PICTURES;
       const ids: Record<string, string> = {};
       for (const n of names) {
         const r = await fetch(`/site/sample/${n}.jpg`);
         if (!r.ok) throw new ApiError(r.status, 'common.error');
         ids[n] = (await api('website.image', { dataUrl: await shrink(await r.blob(), n.startsWith('t') ? 640 : 1600) })).id;
       }
-      setF(x => ({ ...x, ...sampleContent(settings.name, settings.city, n => ids[n] ?? '') }));
+      const smp = sampleWebsite(settings.name, settings.city, n => ids[n] ?? '');
+      setF(x => ({ ...x, ...smp, facilities: smp.facilities.join('\n'), mapUrl: x.mapUrl, trialOn: x.trialOn, logoImageId: x.logoImageId, metaDescription: x.metaDescription }));
       setSampled(true);
       toast(t('web.sampleDone'));
     } catch (e) {
@@ -128,6 +96,7 @@ function Editor({ initial }: { initial: WebsiteContent }) {
         <button type="button" className="btn ghost" disabled={!!uploading} onClick={() => void loadSample()}>{uploading === 'sample' ? t('web.uploading') : `✨ ${t('web.sample')}`}</button>
         <a className="btn ghost" href="/" target="_blank" rel="noopener">{t('web.open')} ↗</a>
       </div>
+      {initial.updatedAt === 0 && !sampled && <p className="banner warn">{t('web.sampleLive')}</p>}
       {(sampled || f.testimonials.some(q => q.name === 'Sample review')) && <p className="banner warn">{t('web.sampleNote')}</p>}
 
       <section className="card stack">

@@ -254,6 +254,14 @@
     if (ft) {
       const shown = Date.now();
       let busy = false;
+      // 'Join with this plan' on the home page: pick that plan in the form and scroll to it (no reload)
+      $$('a[data-plan]').forEach(l => l.addEventListener('click', e => {
+        const r = $$('input[name="interest"]', ft).find(i => i.value === l.dataset.plan);
+        if (r) r.checked = true;
+        e.preventDefault();
+        $('#join').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
+        history.replaceState(null, '', '#join');
+      }));
       ft.addEventListener('submit', e => {
         e.preventDefault();
         if (busy) return;

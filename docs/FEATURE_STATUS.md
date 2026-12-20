@@ -174,3 +174,11 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 ## 11. Security follow-ups found during this audit
 - ⚠️ The laptop had malware from 4 to 16 December 2026. The live env (`SERVER_PASSWORD`, `ADMIN_PIN`, `FIREBASE_WEB_API_KEY`) was entered on 12 December, and the Vercel CLI login is from then too. **Rotate these before any real gym data goes in.**
 - `D:\growza-gym\.env.8253f30b772c.tmp.local` is a leftover Vercel CLI file (holds only a `VERCEL_OIDC_TOKEN`). It is git-ignored. Delete it after the Vercel re-login.
+
+## Phase 3A++ — Website v3 (2026-12-20, owner's request)
+- Hero like the owner's reference: kicker, 3-line headline, longer text, two buttons, trainer faces + member count, cut-out bodybuilder photo on a glowing ring, floating glass cards (coaches, "Burned today" kcal bars, free trial chip) and a stats bar with icons.
+- Plans and trainers carousels now always swipe (side padding lets the first and last card reach the middle), also when only 3 plans exist.
+- Trial form is on the home page (section `#join`). `/join` now answers 301 → `/#join` (keeps `?plan=`), and is out of the sitemap. Plan buttons pick that plan in the form.
+- Footer: menu, contact, hours and a Google Map (search for address + city, or gym name + city). CSP gained `frame-src https://www.google.com` for the map only.
+- Until the owner saves Admin → Website for the first time, the site shows the sample content (pictures from `/site/sample/`); the admin page says so. Sample reviews stay named "Sample review".
+- Hero photo: free Pexels stock photo (AI image sites block automatic downloads); trainer faces are AI-generated.

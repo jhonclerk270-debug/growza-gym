@@ -168,5 +168,7 @@ export const p3en = {
   'web.sample': "Fill with sample content",
   'web.sampleAsk': "Replace what is in this form with sample texts and pictures? Nothing is saved until you press Save.",
   'web.sampleDone': "Sample content filled in. Check it, then press Save.",
-  'web.sampleNote': "Sample content is only for trying the design. Replace the trainers, numbers and reviews with real ones before you share the website."
+  'web.sampleNote': "Sample content is only for trying the design. Replace the trainers, numbers and reviews with real ones before you share the website.",
+  'site.heroCard': "Burned today",
+  'web.sampleLive': "Your website shows sample content until you save here. Press \"Fill with sample content\" to start from it, or write your own."
 } as const;

@@ -110,3 +110,6 @@ Every query (Phase 2 included) filters on one field only, so Firestore's automat
 | `checkins` | `checkins` | Keep. Map `how` → `method`; `allowed` = `color !== 'red'`; `denyReason` = `key`. |
 | security alerts | `alerts` | Not in the prompt. Keep (the user asked for it). |
 | `leads`, `pt*`, `classes`, `classSessions`, `bookings`, `workoutPlans`, `dietPlans`, `progressLogs`, `staffAttendance`, `payroll`, `expenses`, `products`, `sales`, `equipment`, `maintenanceLogs`, `referrals`, `announcements`, `notifications`, `messageTemplates`, `messageLogs`, `auditLogs` | — | New, phase by phase. Templates live in `config/main.tpl` today. |
+
+### Website v3 note (2026-12-20)
+- No new collections or fields. While `website/main.updatedAt` is 0 (never saved) the website renders `sampleWebsite()` from @gym/shared, whose picture ids are `s:<name>` → `/site/sample/<name>.jpg` (never stored).
