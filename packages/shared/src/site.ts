@@ -25,12 +25,14 @@ export interface WebsiteContent {
   metaDescription: string;
   /** Show the free-trial form. */
   trialOn: boolean;
+  /** Phase 3: the /privacy page. Empty = the standard text made from the gym's name. "# " starts a heading; a blank line starts a paragraph. */
+  privacyText: string;
   updatedAt: number;
 }
 
 export const DEFAULT_WEBSITE: WebsiteContent = {
   kicker: '', heroTitle: '', heroText: '', about: '', facilities: [], testimonials: [], stats: [], programs: [], trainers: [],
-  logoImageId: '', heroImageId: '', galleryIds: [], mapUrl: '', metaDescription: '', trialOn: true, updatedAt: 0
+  logoImageId: '', heroImageId: '', galleryIds: [], mapUrl: '', metaDescription: '', trialOn: true, privacyText: '', updatedAt: 0
 };
 
 /** siteImages/{id}: a JPEG data URL, kept small (≈ 30–350 KB) and served at /img/{id}.jpg */
@@ -76,7 +78,8 @@ export const websiteSchema = z.object({
   galleryIds: z.array(z.string().regex(/^[a-z0-9]{12}$/)).max(24).default([]),
   mapUrl: z.union([z.literal(''), z.string().trim().url('validation.url').max(400).refine(u => u.startsWith('https://'), 'validation.url')]).default(''),
   metaDescription: line(160),
-  trialOn: z.boolean().default(true)
+  trialOn: z.boolean().default(true),
+  privacyText: z.string().trim().max(12000).default('')
 });
 
 /** The website's trial form. `website` is a honeypot (people never see it; bots fill it). */
@@ -132,7 +135,7 @@ export function sampleWebsite(gym: string, city: string, id: (name: SamplePictur
       { name: 'Sample review', text: 'Write a third real review here. Example: friendly staff, modern machines and no waiting.' }
     ],
     logoImageId: '', heroImageId: id('hero'), galleryIds: (['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8'] as const).map(id),
-    mapUrl: '', metaDescription: '', trialOn: true, updatedAt: 0
+    mapUrl: '', metaDescription: '', trialOn: true, privacyText: '', updatedAt: 0
   };
 }
 
@@ -152,4 +155,20 @@ export function dailyCalories(o: { sex: 'male' | 'female'; age: number; heightCm
   if (!(o.age >= 14 && o.age <= 100) || !bmi(o.heightCm, o.weightKg)) return 0;
   const base = 10 * o.weightKg + 6.25 * o.heightCm - 5 * o.age + (o.sex === 'male' ? 5 : -161);
   return Math.round((base * ACTIVITY[o.activity]) / 10) * 10;
+}
+
+/** The privacy page text when the owner has not written one. Plain words, the same shape the owner edits. */
+export function defaultPrivacy(gym: string, contact: string): string {
+  return [
+    `# What we collect`,
+    `When you fill the free-trial form or join ${gym}, we keep your name, phone number, email (if you give it), the package you chose and your message. Members also have their fee dates, payments, check-in times and, if they agree, a photo for the entry card.`,
+    `# Why we keep it`,
+    `To call or WhatsApp you about your trial or membership, to let you in at the gate, to give receipts and to remind you when your fee is due. Nothing else.`,
+    `# Who sees it`,
+    `Only the owner and staff of ${gym}. We do not sell or share your details with advertisers. The website keeps no tracking or advertising cookies.`,
+    `# How long we keep it`,
+    `Trial requests are deleted when they are no longer needed. Member records are kept while you are a member and for a short time after, for accounts.`,
+    `# Your choices`,
+    `You can ask us to show, correct or delete your details at any time${contact ? ` (${contact})` : ''}.`
+  ].join('\n\n');
 }

@@ -5,7 +5,7 @@ import {
   addDays, addMonths, can, counts, dayIn, gateColor, inScope, isDay, isMemberId, memberStatus, methodId, PAYMENT_METHODS, zoneOffsetMinutes
 } from '../packages/shared/src/index.js';
 import type { Def, Ctx } from './def.js';
-import { branchOf, duesRows, findByCard, forgetMembers, getMembers, listPlans, memberFor, planOf, rowOf } from './gym.js';
+import { branchOf, duesRows, findByCard, forgetMembers, getMember, getMembers, listPlans, memberFor, planOf, rowOf } from './gym.js';
 import { AppError } from './http.js';
 import { getSettings, MAIN_BRANCH } from './repo.js';
 import type { DocStore } from './store.js';
@@ -27,6 +27,8 @@ export function statusText(m: Member, s: GymSettings, day: string): string {
 }
 
 const STAY_HOURS = 3;
+/** A second card scan this long after the first, while the member is still inside, is someone else using the card (screenshot/photo). */
+export const SHARE_GAP_MS = 90_000;
 const insideNow = (c: Checkin, now: number) => c.color !== 'red' && !c.checkoutAt && now - c.at < STAY_HOURS * 3600_000;
 
 function pickBranch(me: StaffUser, wanted: unknown) {
@@ -36,6 +38,8 @@ function pickBranch(me: StaffUser, wanted: unknown) {
 /** One check-in, the classic way: red stops; a second scan within 3 hours counts once; unpaid scans raise an alert. */
 async function enter(ctx: Ctx, me: StaffUser, s: GymSettings, id: string, how: CheckinMethod, branchId: string): Promise<GateResult> {
   const { store } = ctx.deps, day = today(s, ctx.now), now = ctx.now;
+  const prev = (await store.get<Checkin>(`checkins/${day}_${id}`))?.data ?? null;
+  const stillIn = !!prev && insideNow(prev, now);
   let cur: Member | null = null, again = false;
   await store.mutate<Member>(`members/${id}`, m => {
     if (!m) throw new AppError(404, 'error.notFound');
@@ -50,8 +54,22 @@ async function enter(ctx: Ctx, me: StaffUser, s: GymSettings, id: string, how: C
   forgetMembers(store);
   const m = cur as Member | null;
   if (!m) throw new AppError(404, 'error.notFound');
-  const st = memberStatus(m, s, day), color = gateColor(st.key);
+  const st = memberStatus(m, s, day);
+  // The card was already used and that person has not left: a scan (not the desk) after the grace gap is a shared card.
+  const shared = !!prev && stillIn && how !== 'desk' && gateColor(st.key) !== 'red' && now - prev.at > SHARE_GAP_MS;
+  const color = shared ? 'yellow' : gateColor(st.key);
+  if (shared) {
+    const text = 'Card scanned again while the member is already inside';
+    await store.mutate<Alert>(`alerts/${day}_${m.id}`, a => ({
+      data: a
+        ? { ...a, at: now, color: 'yellow', text, how, count: (a.count || 1) + 1, seen: false, share: true }
+        : { id: `${day}_${m.id}`, memberId: m.id, name: m.name, phone: m.phone, day, at: now, firstAt: now, count: 1, color: 'yellow', key: st.key, text, fee: m.fee, how, seen: false, paid: false, share: true }
+    }));
+    const photo = m.hasPhoto ? await store.get<{ dataUrl: string }>(`memberPhotos/${m.id}`) : null;
+    return { memberId: m.id, name: m.name, code: m.code ?? '', key: st.key, color, days: st.days, dueDate: m.dueDate, dueAmount: m.dueAmount ?? 0, again: true, plan: '', photo: photo?.data.dataUrl ?? '', shared: true, sinceAt: prev?.at ?? now };
+  }
   const c: Checkin = { id: `${day}_${m.id}`, memberId: m.id, name: m.name, day, at: now, color, key: st.key, how, allowed: color !== 'red', denyReason: color === 'red' ? st.key : '', branchId, by: me.uid };
+  if (stillIn && prev) c.at = prev.at;
   await store.set(`checkins/${c.id}`, c);
   if (color !== 'green' && st.key !== 'frozen') {
     const text = statusText(m, s, day);
@@ -313,6 +331,27 @@ export const GATE_OPS = {
       const [list, members] = await Promise.all([store.query<Alert>('alerts', { where: [['day', '>=', since]] }).then(l => l.map(d => d.data)), getMembers(store, 20000)]);
       const byId = new Map(members.map(m => [m.id, m]));
       return { alerts: list.filter(a => { const m = byId.get(a.memberId); return !m || inScope(me, branchOf(m)); }).sort((a, b) => b.at - a.at).slice(0, 300) };
+    }
+  },
+
+  /**
+   * The counter screen's cheap poll: only alerts that changed after `since` (a few documents, no member list),
+   * so a screen asking every 20 seconds costs almost nothing. The first call (since = 0) just returns the clock.
+   */
+  'alerts.since': {
+    perm: 'members.view',
+    async run(ctx, input, me) {
+      const { store } = ctx.deps;
+      const asked = Number(input.since);
+      if (!Number.isFinite(asked) || asked <= 0) return { alerts: [], now: ctx.now };
+      const since = Math.max(asked, ctx.now - 10 * 60_000);
+      const fresh = (await store.query<Alert>('alerts', { where: [['at', '>', since]], limit: 20 })).map(d => d.data).filter(a => !a.seen);
+      const mine: Alert[] = [];
+      for (const a of fresh) {
+        const m = await getMember(store, a.memberId);
+        if (!m || inScope(me, branchOf(m))) mine.push(a);
+      }
+      return { alerts: mine.sort((a, b) => b.at - a.at), now: ctx.now };
     }
   },
 

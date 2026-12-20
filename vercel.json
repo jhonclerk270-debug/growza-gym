@@ -127,6 +127,10 @@
       "destination": "/api/site?p=/gallery"
     },
     {
+      "source": "/privacy",
+      "destination": "/api/site?p=/privacy"
+    },
+    {
       "source": "/tools",
       "destination": "/api/site?p=/tools"
     },

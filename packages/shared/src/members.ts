@@ -201,6 +201,8 @@ export interface Checkin {
 export interface Alert {
   id: string; memberId: string; name: string; phone: string; day: string; at: number; firstAt: number; count: number;
   color: GateColor; key: StatusKey; text: string; fee: number; how: string; seen: boolean; seenAt?: number; paid: boolean; paidAt?: number;
+  /** Phase 3: the card was scanned again while the member was still inside (someone else using it). */
+  share?: boolean;
 }
 
 /* ---------- status ---------- */

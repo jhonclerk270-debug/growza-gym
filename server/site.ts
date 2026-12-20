@@ -7,7 +7,7 @@
  */
 import {
   type GymSettings, type Language, type MessageKey, type Plan, type SiteImage, type WebsiteContent,
-  formatMoney, isImageId, sampleWebsite, toE164, translate
+  defaultPrivacy, formatMoney, isImageId, sampleWebsite, toE164, translate
 } from '../packages/shared/src/index.js';
 import type { Deps } from './def.js';
 import { listPlans } from './gym.js';
@@ -15,12 +15,14 @@ import type { Req, Res } from './http.js';
 import { getSettings } from './repo.js';
 import { getWebsite } from './web.js';
 
-export const SITE_PAGES = ['/', '/plans', '/gallery', '/tools', '/contact', '/join'] as const;
+export const SITE_PAGES = ['/', '/plans', '/gallery', '/tools', '/contact', '/join', '/privacy'] as const;
 type Page = (typeof SITE_PAGES)[number];
 const CACHE = 'public, max-age=0, s-maxage=120, stale-while-revalidate=600';
 /** The admin's factory colour (lime): the website then uses its own orange. */
 const FACTORY_BRAND = '#c8f031';
 const SITE_BRAND = '#ff4d1f';
+/** One icon for the light/dark switch: CSS shows the sun in dark mode and the moon in light mode. */
+const SUN_MOON = '<svg class="i-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="i-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
 
 /* ---------- small helpers ---------- */
 const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -96,7 +98,8 @@ export function renderPage(page: Page, d: SiteData, query: URLSearchParams = new
   const nav: [Page, MessageKey][] = [['/', 'site.home'], ['/plans', 'site.plans'], ['/gallery', 'site.gallery'], ['/tools', 'site.tools'], ['/contact', 'site.contact']];
   const titleOf: Record<Page, string> = {
     '/': gym, '/plans': `${t('site.plansTitle')} · ${gym}`, '/gallery': `${t('site.galleryTitle')} · ${gym}`,
-    '/tools': `${t('site.toolsTitle')} · ${gym}`, '/contact': `${t('site.contact')} · ${gym}`, '/join': `${t('site.trialTitle')} · ${gym}`
+    '/tools': `${t('site.toolsTitle')} · ${gym}`, '/contact': `${t('site.contact')} · ${gym}`, '/join': `${t('site.trialTitle')} · ${gym}`,
+    '/privacy': `${t('site.privacy')} · ${gym}`
   };
   const description = w.metaDescription || w.heroText || [gym, s.city].filter(Boolean).join(', ');
   const url = d.origin + (page === '/' ? '/' : page);
@@ -300,6 +303,12 @@ export function renderPage(page: Page, d: SiteData, query: URLSearchParams = new
     ${steps}${ctaBand}`;
   } else if (page === '/gallery') {
     main = `${pageHead(t('site.galleryTitle'))}<section class="wrap">${galleryBlock(w.galleryIds)}</section>${ctaBand}`;
+  } else if (page === '/privacy') {
+    // "# Heading" blocks become headings; everything else is plain paragraphs (the owner's text is escaped).
+    const text = w.privacyText || defaultPrivacy(gym, [s.phone || s.whatsapp, s.email].filter(Boolean).join(' · '));
+    const body = text.split(/\r?\n\s*\r?\n/).map(b => b.trim()).filter(Boolean)
+      .map(b => (b.startsWith('# ') ? `<h3>${esc(b.slice(2))}</h3>` : `<p>${lines(b)}</p>`)).join('');
+    main = `${pageHead(t('site.privacy'))}<section class="wrap legal">${body}</section>`;
   } else if (page === '/contact') {
     main = `${pageHead(t('site.contact'), w.heroText)}<section class="wrap">${contactBlock}</section>${ctaBand}`;
   } else if (page === '/tools') {
@@ -374,6 +383,7 @@ ${hasPic(w.logoImageId) ? `<link rel="icon" href="${img(w.logoImageId)}">` : ''}
 <link rel="stylesheet" href="/theme.css">
 <script type="application/ld+json">${json(ld)}</script>
 <script type="application/json" id="site-t">${json(js)}</script>
+<script src="/site/theme.js"></script>
 <script src="/site/site.js" defer></script>
 </head>
 <body class="pg-${page === '/' ? 'home' : page.slice(1)}">
@@ -382,6 +392,7 @@ ${hasPic(w.logoImageId) ? `<link rel="icon" href="${img(w.logoImageId)}">` : ''}
 <header class="top">
   <div class="wrap bar">
     <a class="logo" href="/">${hasPic(w.logoImageId) ? `<img src="${img(w.logoImageId)}" alt="" width="40" height="40">` : `<span class="mark" aria-hidden="true">${esc(gym.slice(0, 1))}</span>`}<span>${esc(gym)}</span></a>
+    <button class="theme-btn" type="button" aria-label="${esc(t('site.theme'))}" title="${esc(t('site.theme'))}">${SUN_MOON}</button>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav"><span class="burger" aria-hidden="true"></span>${esc(t('site.menu'))}</button>
     <nav id="nav" aria-label="${esc(t('site.menu'))}">
       ${nav.map(([href, k]) => `<a href="${href}"${href === page ? ' aria-current="page"' : ''}>${esc(t(k))}</a>`).join('')}
@@ -401,7 +412,7 @@ ${hasPic(w.logoImageId) ? `<link rel="icon" href="${img(w.logoImageId)}">` : ''}
     ${mapUrl ? `<a class="btn map-btn" href="${esc(mapUrl)}" rel="noopener" target="_blank">${esc(t('site.openMap'))} ${ARROW}</a>` : ''}
   </div></div>` : ''}
   <p class="foot-giant" aria-hidden="true">${esc(gym)}</p>
-  <div class="wrap"><p class="muted small">${esc(t('site.copyright', { year: new Date().getUTCFullYear(), gym }))}</p></div>
+  <div class="wrap foot-end"><p class="muted small">${esc(t('site.copyright', { year: new Date().getUTCFullYear(), gym }))}</p><a class="small" href="/privacy">${esc(t('site.privacy'))}</a></div>
 </footer>
 ${wa ? `<a class="wa-float" href="${esc(waLink(t('site.waHello', { gym })))}" rel="noopener" target="_blank" aria-label="${esc(t('site.ctaWhatsApp'))}">${WA_ICON}</a>` : ''}
 </body>

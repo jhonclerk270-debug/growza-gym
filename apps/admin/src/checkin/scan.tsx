@@ -66,19 +66,31 @@ export function useScanner(video: RefObject<HTMLVideoElement | null>, onCode: (t
   return { state, start, stop };
 }
 
-/* ---------- sounds (no files needed) ---------- */
+/* ---------- sounds (no files needed): soft sine/triangle notes with a gentle fade, never a buzzer ---------- */
 let audio: AudioContext | null = null;
-export function beep(color: 'green' | 'yellow' | 'red') {
+function play(notes: { f: number; at: number; len: number }[], type: OscillatorType, peak: number) {
   try {
     audio ??= new AudioContext();
-    const notes = color === 'green' ? [880, 1320] : color === 'yellow' ? [660, 660] : [220];
-    notes.forEach((f, i) => {
-      const o = audio!.createOscillator(), g = audio!.createGain(), at = audio!.currentTime + i * 0.16;
-      o.frequency.value = f; o.type = color === 'red' ? 'square' : 'sine';
-      g.gain.setValueAtTime(0.15, at); g.gain.exponentialRampToValueAtTime(0.001, at + (color === 'red' ? 0.6 : 0.14));
-      o.connect(g).connect(audio!.destination); o.start(at); o.stop(at + 0.7);
-    });
+    if (audio.state === 'suspended') void audio.resume();
+    for (const n of notes) {
+      const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + n.at;
+      o.type = type; o.frequency.value = n.f;
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(peak, at + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + n.len);
+      o.connect(g).connect(audio.destination); o.start(at); o.stop(at + n.len + 0.05);
+    }
   } catch { /* sound is optional */ }
+}
+/** green: a light two-note "ding"; yellow (fee due): a soft ding-dong; red: two low, quiet notes. */
+export function beep(color: 'green' | 'yellow' | 'red') {
+  if (color === 'green') play([{ f: 659, at: 0, len: 0.25 }, { f: 988, at: 0.11, len: 0.4 }], 'sine', 0.09);
+  else if (color === 'yellow') play([{ f: 880, at: 0, len: 0.6 }, { f: 698, at: 0.28, len: 0.9 }], 'triangle', 0.08);
+  else play([{ f: 392, at: 0, len: 0.35 }, { f: 294, at: 0.2, len: 0.6 }], 'sine', 0.09);
+}
+/** The counter screen's "new alert" note: three soft rising notes, quieter than the gate. */
+export function chime() {
+  play([{ f: 784, at: 0, len: 0.5 }, { f: 988, at: 0.14, len: 0.5 }, { f: 1175, at: 0.28, len: 0.8 }], 'sine', 0.06);
 }
 
 /* ---------- the big result ---------- */
@@ -87,6 +99,7 @@ export type Shown = { kind: 'ok'; r: GateResult } | { kind: 'error'; text: strin
 function useResultText() {
   const t = useT(), fmt = useFmt();
   return (r: GateResult) => {
+    if (r.shared) return { title: r.name, line: t('gate.shared', { time: fmt.time(r.sinceAt ?? 0) }), owes: '' };
     const title = t(r.again ? 'gate.welcomeBack' : 'gate.welcome', { name: r.name });
     let line: string;
     if (r.key === 'expired') line = t('gate.stopExpired');

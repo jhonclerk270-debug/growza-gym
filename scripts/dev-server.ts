@@ -18,7 +18,7 @@ identity.users.set('server@local.test', { uid: 'serveruid000', password: 'x' });
 const deps = { store: memoryStore(), identity, sessionSecret: randomBytes(32).toString('hex'), qrSecret: randomBytes(32).toString('hex'), adminPin: pin, serverEmail: 'server@local.test', configured: true };
 const api = createHandler(() => deps);
 const site = createSiteHandler(() => deps);
-const SITE = /^\/(plans|gallery|tools|contact|join|sitemap\.xml|robots\.txt|theme\.css|img\/[a-z0-9]{12}\.jpg)?\/?$/;
+const SITE = /^\/(plans|gallery|tools|contact|join|privacy|sitemap\.xml|robots\.txt|theme\.css|img\/[a-z0-9]{12}\.jpg)?\/?$/;
 
 const dist = join(import.meta.dirname, '..', 'dist');
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' };

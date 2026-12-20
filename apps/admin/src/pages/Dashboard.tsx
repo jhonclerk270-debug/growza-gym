@@ -9,6 +9,7 @@ import { useT } from '../i18n';
 import { useNavItems } from '../Layout';
 import { LoadError, Skeleton, useLoad } from '../ui';
 import { Bars, Columns, Heat, Pairs } from './Charts';
+import { Icon } from '../icons';
 
 export function DashboardPage() {
   const t = useT(), auth = useAuth(), { user, settings, branches } = useSession();
@@ -23,7 +24,7 @@ export function DashboardPage() {
       {auth.can('reports.view') ? <Business /> : (
         <section className="tiles">
           {nav.filter(n => n.to !== '/').map(n => (
-            <Link key={n.to} to={n.to} className="tile"><i aria-hidden="true">{n.icon}</i><span>{t(n.key)}</span></Link>
+            <Link key={n.to} to={n.to} className="tile"><Icon name={n.icon} size={22} /><span>{t(n.key)}</span></Link>
           ))}
         </section>
       )}

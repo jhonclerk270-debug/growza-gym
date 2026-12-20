@@ -25,6 +25,8 @@ export interface ImportRow { name: string; phone?: string; email?: string; planI
 export interface GateResult {
   memberId: string; name: string; code: string; key: StatusKey; color: GateColor; days: number; dueDate: string;
   dueAmount: number; again: boolean; plan: string; photo: string;
+  /** The card was used again while its member is still inside: show the photo, send them to the desk. */
+  shared?: boolean; sinceAt?: number;
 }
 /** The check-in screen PIN as the owner sees it in the admin. */
 export interface GatePin { on: boolean; pin: string; at: number }
@@ -119,6 +121,7 @@ export interface ApiMap {
   'checkin.checkout': [{ id: string }, { checkin: Checkin }];
   'checkin.range': [{ from?: string; to?: string; memberId?: string }, Attendance];
   'alerts.list': [Record<string, never>, { alerts: Alert[] }];
+  'alerts.since': [{ since: number }, { alerts: Alert[]; now: number }];
   'alerts.seen': [{ ids?: string[]; all?: boolean }, { seen: string[] }];
   /* the check-in screen (/checkin): a tablet signed in with the 6-digit check-in PIN, nothing else */
   'gate.status': [Record<string, never>, { hasPin: boolean; signedIn: boolean; gym: string; settings: GymSettings | null }];

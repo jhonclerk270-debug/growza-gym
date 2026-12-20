@@ -1,14 +1,14 @@
 /* Gym admin. Dark by default; light via [data-theme=light]. Logical properties so Urdu (RTL) mirrors cleanly. */
 :root {
   --bg: #0e0f11; --panel: #17191d; --panel2: #1f2227; --line: #2c3037; --text: #eef0f3; --muted: #9aa1ad;
-  --accent: #c8f031; --accent-ink: #111; --bad: #ff6b6b; --ok: #4ade80; --warn: #fbbf24;
+  --accent: var(--brand, #ff4d1f); --accent-ink: var(--brand-ink, #111); --bad: #ff6b6b; --ok: #4ade80; --warn: #fbbf24;
   --r: 12px; --gap: 16px;
   color-scheme: dark;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Nastaliq Urdu", "Noto Sans Devanagari", sans-serif;
 }
 [data-theme="light"] {
   --bg: #f4f5f7; --panel: #fff; --panel2: #eef0f3; --line: #d9dde3; --text: #15171a; --muted: #5d6470;
-  --accent: #4d7c0f; --accent-ink: #fff; --bad: #c62828; --ok: #15803d; --warn: #a16207;
+  --accent: color-mix(in srgb, var(--brand, #ff4d1f) 82%, #000); --accent-ink: #fff; --bad: #c62828; --ok: #15803d; --warn: #a16207;
   color-scheme: light;
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -130,14 +130,19 @@ details summary { cursor: pointer; color: var(--muted); margin-block-start: 4px;
 .content { min-inline-size: 0; display: flex; flex-direction: column; }
 .top { display: flex; align-items: center; gap: 8px; padding: 14px 24px; border-block-end: 1px solid var(--line); background: var(--bg); position: sticky; inset-block-start: 0; z-index: 5; }
 .top h1 { margin: 0; }
-.menubtn { display: none; background: none; border: 1px solid var(--line); border-radius: 10px; min-inline-size: 44px; min-block-size: 44px; cursor: pointer; font-size: 1.2rem; }
+.menubtn { display: none; place-items: center; background: none; border: 1px solid var(--line); border-radius: 10px; min-inline-size: 44px; min-block-size: 44px; cursor: pointer; }
+.themebtn { display: inline-grid; place-items: center; margin-inline-start: auto; inline-size: 40px; block-size: 40px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer; transition: color .2s, border-color .2s; }
+.themebtn:hover { color: var(--accent); border-color: var(--accent); }
+.ico { flex: none; }
+.side nav a .ico { color: var(--muted); }
+.side nav a:hover .ico, .side nav a.active .ico { color: var(--accent); }
 main#main { padding: 24px; max-inline-size: 1100px; inline-size: 100%; }
 main#main:focus { outline: none; }
 .scrim { display: none; }
 .tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
 .tile { display: flex; gap: 10px; align-items: center; padding: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); color: var(--text); text-decoration: none; font-weight: 600; }
 .tile:hover { border-color: var(--accent); }
-.tile i { font-style: normal; font-size: 1.3rem; }
+.tile .ico { color: var(--accent); }
 
 @media (max-width: 860px) {
   .shell { grid-template-columns: 1fr; }
@@ -145,7 +150,7 @@ main#main:focus { outline: none; }
   [dir="rtl"] .side { transform: translateX(100%); }
   .menu-open .side { transform: none; }
   .menu-open .scrim { display: block; position: fixed; inset: 0; background: #0008; border: 0; z-index: 20; }
-  .menubtn { display: inline-block; }
+  .menubtn { display: inline-grid; }
   .top { padding: 10px 14px; }
   main#main { padding: 16px; }
 }
@@ -381,7 +386,33 @@ fieldset.sub { border: 1px solid var(--line); border-radius: 10px; padding: 14px
 .navgroup + .navgroup { border-block-start: 1px solid var(--line); padding-block-start: 6px; }
 .navhead { display: flex; align-items: center; justify-content: space-between; inline-size: 100%; padding: 8px 12px 4px; background: none; border: 0; color: var(--muted); font: inherit; font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; border-radius: 8px; }
 .navhead:hover { color: var(--text); }
-.navhead i { font-style: normal; font-size: 1rem; }
+
 .side nav a { min-block-size: 40px; padding: 8px 12px; }
 .sfoot .who { display: grid; gap: 2px; padding: 6px 8px; margin-inline: -8px; border-radius: 10px; color: var(--text); text-decoration: none; }
 .sfoot .who:hover, .sfoot .who.active { background: var(--panel2); }
+
+/* ---------- kiosk: camera asleep → one big "Scan your entry" button ---------- */
+.kscan {
+  display: grid; justify-items: center; gap: 10px; padding: 34px 44px; border-radius: 28px; cursor: pointer;
+  background: color-mix(in srgb, var(--accent) 14%, #000); color: #fff; border: 2px solid var(--accent);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); animation: kpulse 2.6s ease-out infinite;
+}
+.kscan .ico { color: var(--accent); }
+.kscan b { font-size: clamp(1.5rem, 4vw, 2.2rem); }
+.kscan small { color: #bbb; font-size: 1rem; }
+@keyframes kpulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); } 70%, 100% { box-shadow: 0 0 0 28px transparent; } }
+@media (prefers-reduced-motion: reduce) { .kscan { animation: none; } }
+
+/* ---------- counter screen: gentle toast for a new security alert ---------- */
+.softalert {
+  position: fixed; inset-block-end: 20px; inset-inline-end: 20px; z-index: 60; max-inline-size: min(380px, calc(100% - 40px));
+  display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 14px;
+  background: var(--panel); border: 1px solid var(--line); border-inline-start: 4px solid var(--warn);
+  box-shadow: 0 16px 40px -16px rgb(0 0 0 / .45); animation: softin .35s ease-out;
+}
+.softalert .ico { color: var(--warn); margin-block-start: 2px; }
+.softalert b { display: block; }
+.softalert small { color: var(--muted); }
+.softalert .row { margin-block-start: 8px; gap: 8px; }
+@keyframes softin { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .softalert { animation: none; } }

@@ -24,7 +24,7 @@ export function AlertsPage() {
         <ul className="list">{data.map(a => (
           <li key={a.id} className={a.seen ? 'off' : ''}>
             <div className="grow">
-              {!a.seen && <span className="pill tone-bad">{t('alerts.new')}</span>} <Link to={`/members/${a.memberId}`}><b>{a.name}</b></Link> <StatusPill status={a.key} />
+              {!a.seen && <span className="pill tone-bad">{t('alerts.new')}</span>} <Link to={`/members/${a.memberId}`}><b>{a.name}</b></Link> <StatusPill status={a.key} />{a.share && <> <span className="pill tone-warn">{t('alerts.shared')}</span></>}
               <small className="muted">{t(a.color === 'red' ? 'alerts.stopped' : 'alerts.cameIn')} · {fmt.day(a.day)} {fmt.time(a.at)}{a.count > 1 ? ` · ${t('alerts.times', { n: a.count })}` : ''}{a.fee > 0 ? ` · ${fmt.money(a.fee)}` : ''}</small>
               {a.paid && <span className="pill tone-ok">{t('alerts.paid')}</span>}
             </div>

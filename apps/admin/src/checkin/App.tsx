@@ -9,6 +9,7 @@ import { api, SIGNED_OUT } from '../api';
 import { SettingsCtx, useFmt } from '../gym';
 import { usePrefs, useT } from '../i18n';
 import { Confirm, Skeleton } from '../ui';
+import { Icon } from '../icons';
 import { beep, GateCard, type Shown, useGateError, useScanner } from './scan';
 
 type Status = 'loading' | 'offline' | 'noPin' | 'signedOut' | 'ready';
@@ -56,6 +57,9 @@ function Langs() {
     </div>
   );
 }
+
+/** Camera off after this long without a card (saves battery and heat on the tablet). */
+const IDLE_MS = 10_000;
 
 function Message({ gym, text, retry }: { gym: string; text: string; retry(): void }) {
   const t = useT();
@@ -106,10 +110,17 @@ function Kiosk({ onSignOut }: { onSignOut(): void }) {
   const video = useRef<HTMLVideoElement>(null);
   const [shown, setShown] = useState<Shown | null>(null), [asking, setAsking] = useState(false);
   const hide = useRef(0), lock = useRef<WakeLockSentinel | null>(null), busy = useRef(false);
+  const idle = useRef(0), [started, setStarted] = useState(false);
+  const stopRef = useRef<() => void>(() => undefined);
+  /** The camera switches off after IDLE_MS with no card; a big "Scan your entry" button brings it back. */
+  const wake = useCallback(() => {
+    window.clearTimeout(idle.current);
+    idle.current = window.setTimeout(() => stopRef.current(), IDLE_MS);
+  }, []);
 
   const onCode = useCallback((text: string) => {
     if (busy.current) return;
-    busy.current = true;
+    busy.current = true; wake();
     api('checkin.scan', { text, kiosk: true })
       .then(r => ({ kind: 'ok', r: r.result }) as Shown, e => ({ kind: 'error', text: gateErr(e) }) as Shown)
       .then(s => {
@@ -117,12 +128,17 @@ function Kiosk({ onSignOut }: { onSignOut(): void }) {
         window.clearTimeout(hide.current);
         hide.current = window.setTimeout(() => setShown(null), s.kind === 'ok' && s.r.color === 'green' ? 3500 : 6000);
       })
-      .finally(() => { busy.current = false; });
-  }, [gateErr]);
+      .finally(() => { busy.current = false; wake(); });
+  }, [gateErr, wake]);
   const cam = useScanner(video, onCode);
+  useEffect(() => { stopRef.current = cam.stop; }, [cam.stop]);
+  useEffect(() => () => window.clearTimeout(idle.current), []);
 
   async function begin() {
+    setStarted(true);
     await cam.start();
+    wake();
+    if (document.fullscreenElement) return;
     try { await document.documentElement.requestFullscreen?.(); } catch { /* not allowed: fine */ }
     try { lock.current = await navigator.wakeLock?.request('screen') ?? null; } catch { /* no wake lock: fine */ }
   }
@@ -142,10 +158,12 @@ function Kiosk({ onSignOut }: { onSignOut(): void }) {
       <header><b>{fmt.settings.name}</b><button type="button" className="btn ghost sm" onClick={() => setAsking(true)}>{t('gate.signOut')}</button></header>
       <div className={`camera big${cam.state === 'on' ? ' live' : ''}`}>
         <video ref={video} muted playsInline aria-label={t('gate.ready')} />
-        {cam.state === 'off' && <button type="button" className="btn primary kstart" onClick={() => void begin()}>{t('gate.tapToStart')}</button>}
+        {cam.state === 'off' && (started
+          ? <button type="button" className="kscan" onClick={() => void begin()}><Icon name="scan" size={56} /><b>{t('gate.tapScan')}</b><small>{t('gate.tapHint')}</small></button>
+          : <button type="button" className="btn primary kstart" onClick={() => void begin()}>{t('gate.tapToStart')}</button>)}
         {cam.state === 'failed' && <p className="banner bad">{t('gate.noCamera')}</p>}
       </div>
-      <p className="khint">{t('gate.ready')}</p>
+      <p className="khint">{cam.state === 'on' ? t('gate.ready') : ''}</p>
       {shown && <div className="koverlay" onClick={() => setShown(null)}><GateCard shown={shown} big /></div>}
       {asking && <Confirm text={t('gate.signOutAsk')} onYes={exit} onNo={() => setAsking(false)} />}
     </main>

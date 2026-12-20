@@ -1,7 +1,7 @@
 import { createHash, createHmac } from 'node:crypto';
 import { PassThrough } from 'node:stream';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { addDays, addMonths, dayIn, type Invoice, type Member, type Payment } from '../../packages/shared/src/index.js';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { addDays, addMonths, type Alert, dayIn, type Invoice, type Member, type Payment } from '../../packages/shared/src/index.js';
 import type { Deps } from '../actions.js';
 import { createHandler } from '../app.js';
 import { rotatingCode } from '../gym.js';
@@ -218,6 +218,40 @@ describe('freeze and the gate', () => {
     await call('settings.save', { ...s, staticCards: false }, c);
     expect((await call('checkin.scan', { text: classicToken('classic001', 1) }, c)).json.code).toBe('gate.staticOff');
     expect((await call('checkin.scan', { text: rotatingCode(QR, 'classic001', 1, now) }, c)).json.result.color).toBe('green');
+  });
+
+  it('a card used again while its member is still inside is flagged (screenshot sharing); the counter poll sees it', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(today() + 'T07:00:00Z')); // midday in Karachi, so the test never crosses midnight
+    try {
+      const c = await owner();
+      const start = Date.now(), card = classicToken('classic001', 1), cid = `${today()}_classic001`;
+      expect((await call('checkin.scan', { text: card, kiosk: true }, c)).json.result).toMatchObject({ color: 'green', again: false });
+      // the same person scanning twice by mistake is fine
+      vi.setSystemTime(start + 20_000);
+      expect((await call('checkin.scan', { text: card, kiosk: true }, c)).json.result).toMatchObject({ color: 'green', again: true });
+      expect(doc(`alerts/${cid}`)).toBeUndefined();
+      const base = (await call('alerts.since', { since: 0 }, c)).json;
+      expect(base.alerts).toEqual([]);
+      // someone else with a photo of the card, five minutes later
+      vi.setSystemTime(start + 5 * 60_000);
+      const shared = (await call('checkin.scan', { text: card, kiosk: true }, c)).json.result;
+      expect(shared).toMatchObject({ color: 'yellow', shared: true, sinceAt: start });
+      expect(doc<Alert>(`alerts/${cid}`)).toMatchObject({ share: true, color: 'yellow', seen: false });
+      expect(doc<{ at: number }>(`checkins/${cid}`).at).toBe(start); // the real entry time is kept
+      expect(doc<Member>('members/classic001').visits).toBe(5);
+      const poll = (await call('alerts.since', { since: base.now }, c)).json;
+      expect(poll.alerts.map((a: Alert) => a.memberId)).toEqual(['classic001']);
+      expect((await call('alerts.since', { since: poll.now }, c)).json.alerts).toEqual([]);
+      // the desk letting them in is not flagged; after checking out, the card works normally again
+      vi.setSystemTime(start + 6 * 60_000);
+      expect((await call('checkin.enter', { id: 'classic001' }, c)).json.result.shared).toBeUndefined();
+      await call('checkin.checkout', { id: cid }, c);
+      vi.setSystemTime(start + 90 * 60_000);
+      expect((await call('checkin.scan', { text: card, kiosk: true }, c)).json.result).toMatchObject({ color: 'green', again: true });
+      expect((await call('checkin.scan', { text: 'r1.classic001.1.' + '0'.repeat(20) }, c)).json.code).toBe('gate.oldCode');
+      expect((await call('checkin.scan', { text: 'x'.repeat(5000) }, c)).json.code).toBe('gate.unknownCard');
+    } finally { vi.useRealTimers(); }
   });
 
   it('a new card stops the old one', async () => {

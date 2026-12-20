@@ -29,8 +29,9 @@ export function AuthProvider({ children, desk = null }: { children: ReactNode; d
   const setSession = useCallback((s: Session) => {
     setSessionState(s); setStatus('ready'); setNotice('');
     if (s.user.language) setLang(s.user.language);
-    if (s.user.theme) setTheme(s.user.theme);
-  }, [setLang, setTheme]);
+    // A counter screen keeps its own device choice (the switch in its top bar).
+    if (s.user.theme && !desk) setTheme(s.user.theme);
+  }, [setLang, setTheme, desk]);
 
   const reload = useCallback(async () => {
     try {

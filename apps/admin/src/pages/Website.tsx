@@ -1,5 +1,5 @@
 /** Admin → Website: the texts, pictures, trainers and reviews of the public website at /. */
-import { SAMPLE_PICTURES, sampleWebsite, type WebsiteContent, websiteSchema } from '@gym/shared';
+import { defaultPrivacy, SAMPLE_PICTURES, sampleWebsite, type WebsiteContent, websiteSchema } from '@gym/shared';
 import { type FormEvent, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import { useSession } from '../auth';
@@ -56,7 +56,7 @@ function Editor({ initial }: { initial: WebsiteContent }) {
         ids[n] = (await api('website.image', { dataUrl: await shrink(await r.blob(), n.startsWith('t') ? 640 : 1600) })).id;
       }
       const smp = sampleWebsite(settings.name, settings.city, n => ids[n] ?? '');
-      setF(x => ({ ...x, ...smp, facilities: smp.facilities.join('\n'), mapUrl: x.mapUrl, trialOn: x.trialOn, logoImageId: x.logoImageId, metaDescription: x.metaDescription }));
+      setF(x => ({ ...x, ...smp, facilities: smp.facilities.join('\n'), mapUrl: x.mapUrl, trialOn: x.trialOn, logoImageId: x.logoImageId, metaDescription: x.metaDescription, privacyText: x.privacyText }));
       setSampled(true);
       toast(t('web.sampleDone'));
     } catch (e) {
@@ -108,6 +108,13 @@ function Editor({ initial }: { initial: WebsiteContent }) {
         <label className="field"><span>{t('web.facilities')}</span><textarea rows={5} value={f.facilities} placeholder={t('web.facilitiesPh')} onChange={e => set('facilities', e.target.value)} /></label>
         <label className="field"><span>{t('web.meta')}</span><input value={f.metaDescription} maxLength={160} onChange={e => set('metaDescription', e.target.value)} /></label>
         <label className="check"><input type="checkbox" checked={f.trialOn} onChange={e => set('trialOn', e.target.checked)} />{t('web.trialOn')}</label>
+      </section>
+
+      <section className="card stack">
+        <div className="row"><h2 className="grow">{t('web.privacy')}</h2><a className="btn ghost sm" href="/privacy" target="_blank" rel="noopener">{t('web.open')} ↗</a></div>
+        <p className="muted sm">{t('web.privacyHelp')}</p>
+        <textarea rows={12} value={f.privacyText} maxLength={12000} placeholder={defaultPrivacy(settings.name, [settings.phone || settings.whatsapp, settings.email].filter(Boolean).join(' · '))} onChange={e => set('privacyText', e.target.value)} />
+        {!f.privacyText && <div><button type="button" className="btn ghost sm" onClick={() => set('privacyText', defaultPrivacy(settings.name, [settings.phone || settings.whatsapp, settings.email].filter(Boolean).join(' · ')))}>{t('web.privacyFill')}</button></div>}
       </section>
 
       <section className="card stack">

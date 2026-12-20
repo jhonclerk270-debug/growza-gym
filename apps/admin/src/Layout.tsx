@@ -2,31 +2,34 @@
 import type { Permission } from '@gym/shared';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { AlertWatch } from './AlertWatch';
+import { api } from './api';
 import { useAuth, useSession } from './auth';
-import { useT } from './i18n';
+import { usePrefs, useT } from './i18n';
+import { Icon, type IconName } from './icons';
 import { ErrorBoundary } from './ui';
 
 /** Sidebar sections. 'me' is not in the sidebar (My profile sits under the name at the bottom). */
 export type NavGroup = 'top' | 'people' | 'money' | 'setup' | 'team' | 'me';
-export interface NavItem { to: string; key: string; icon: string; group: NavGroup; perm?: Permission }
+export interface NavItem { to: string; key: string; icon: IconName; group: NavGroup; perm?: Permission }
 export const NAV: NavItem[] = [
-  { to: '/', key: 'nav.dashboard', icon: '🏠', group: 'top' },
-  { to: '/members', key: 'nav.members', icon: '🏋️', group: 'people', perm: 'members.view' },
-  { to: '/attendance', key: 'nav.attendance', icon: '📅', group: 'people', perm: 'checkin.use' },
-  { to: '/leads', key: 'nav.leads', icon: '📩', group: 'people', perm: 'leads.manage' },
-  { to: '/payments', key: 'nav.payments', icon: '💵', group: 'money', perm: 'reports.view' },
-  { to: '/dues', key: 'nav.dues', icon: '⏳', group: 'money', perm: 'payments.record' },
-  { to: '/verify', key: 'nav.verify', icon: '✅', group: 'money', perm: 'payments.verify' },
-  { to: '/alerts', key: 'nav.alerts', icon: '🚨', group: 'money', perm: 'members.view' },
-  { to: '/plans', key: 'nav.plans', icon: '🏷️', group: 'setup', perm: 'plans.manage' },
-  { to: '/settings/website', key: 'nav.website', icon: '🌐', group: 'setup', perm: 'settings.edit' },
-  { to: '/settings/gym', key: 'nav.gym', icon: '⚙️', group: 'setup', perm: 'settings.view' },
-  { to: '/settings/branches', key: 'nav.branches', icon: '📍', group: 'setup', perm: 'settings.view' },
-  { to: '/settings/staff', key: 'nav.staff', icon: '👥', group: 'team', perm: 'staff.view' },
-  { to: '/settings/desks', key: 'nav.desks', icon: '🖥️', group: 'team', perm: 'settings.edit' },
-  { to: '/settings/checkin', key: 'nav.gateScreen', icon: '📷', group: 'team', perm: 'settings.edit' },
-  { to: '/audit', key: 'nav.audit', icon: '🧾', group: 'team', perm: 'audit.view' },
-  { to: '/profile', key: 'nav.profile', icon: '🙂', group: 'me' }
+  { to: '/', key: 'nav.dashboard', icon: 'home', group: 'top' },
+  { to: '/members', key: 'nav.members', icon: 'members', group: 'people', perm: 'members.view' },
+  { to: '/attendance', key: 'nav.attendance', icon: 'calendar', group: 'people', perm: 'checkin.use' },
+  { to: '/leads', key: 'nav.leads', icon: 'inbox', group: 'people', perm: 'leads.manage' },
+  { to: '/payments', key: 'nav.payments', icon: 'wallet', group: 'money', perm: 'reports.view' },
+  { to: '/dues', key: 'nav.dues', icon: 'clock', group: 'money', perm: 'payments.record' },
+  { to: '/verify', key: 'nav.verify', icon: 'check', group: 'money', perm: 'payments.verify' },
+  { to: '/alerts', key: 'nav.alerts', icon: 'bell', group: 'money', perm: 'members.view' },
+  { to: '/plans', key: 'nav.plans', icon: 'tag', group: 'setup', perm: 'plans.manage' },
+  { to: '/settings/website', key: 'nav.website', icon: 'globe', group: 'setup', perm: 'settings.edit' },
+  { to: '/settings/gym', key: 'nav.gym', icon: 'settings', group: 'setup', perm: 'settings.view' },
+  { to: '/settings/branches', key: 'nav.branches', icon: 'pin', group: 'setup', perm: 'settings.view' },
+  { to: '/settings/staff', key: 'nav.staff', icon: 'team', group: 'team', perm: 'staff.view' },
+  { to: '/settings/desks', key: 'nav.desks', icon: 'monitor', group: 'team', perm: 'settings.edit' },
+  { to: '/settings/checkin', key: 'nav.gateScreen', icon: 'scan', group: 'team', perm: 'settings.edit' },
+  { to: '/audit', key: 'nav.audit', icon: 'file', group: 'team', perm: 'audit.view' },
+  { to: '/profile', key: 'nav.profile', icon: 'user', group: 'me' }
 ];
 const GROUPS: { id: NavGroup; key: string }[] = [
   { id: 'top', key: '' }, { id: 'people', key: 'nav.gPeople' }, { id: 'money', key: 'nav.gMoney' }, { id: 'setup', key: 'nav.gSetup' }, { id: 'team', key: 'nav.gTeam' }
@@ -58,6 +61,13 @@ export function Layout() {
     return next;
   });
   const showClassic = !auth.desk && auth.can('settings.edit');
+  const prefs = usePrefs();
+  // Light/dark: this device at once; on the owner's admin also saved to the profile so other devices follow.
+  function flipTheme() {
+    const theme = prefs.theme === 'light' ? 'dark' : 'light';
+    prefs.setTheme(theme);
+    if (!auth.desk) void api('me.update', { name: user.name, phone: user.phone, language: prefs.lang, theme }).then(r => auth.update(x => ({ ...x, user: r.user })), () => undefined);
+  }
   return (
     <div className={`shell${open ? ' menu-open' : ''}`}>
       <a className="skip" href="#main">Skip to content</a>
@@ -68,15 +78,15 @@ export function Layout() {
             const list = items.filter(n => n.group === g.id);
             if (!list.length && !(g.id === 'team' && showClassic)) return null;
             const links = <>
-              {list.map(n => <NavLink key={n.to} to={n.to} end={n.to === '/'}><i aria-hidden="true">{n.icon}</i><span>{t(n.key)}</span></NavLink>)}
-              {g.id === 'team' && showClassic && <a href="/admin" className="classic"><i aria-hidden="true">💪</i><span>{t('nav.classic')}</span></a>}
+              {list.map(n => <NavLink key={n.to} to={n.to} end={n.to === '/'}><Icon name={n.icon} /><span>{t(n.key)}</span></NavLink>)}
+              {g.id === 'team' && showClassic && <a href="/admin" className="classic"><Icon name="out" /><span>{t('nav.classic')}</span></a>}
             </>;
             if (!g.key || auth.desk) return <div key={g.id} className="navgroup">{links}</div>;
             const open = !closed.includes(g.id) || list.some(n => isHere(n.to, loc.pathname));
             return (
               <div key={g.id} className="navgroup">
                 <button type="button" className="navhead" aria-expanded={open} onClick={() => toggle(g.id)}>
-                  <span>{t(g.key)}</span><i aria-hidden="true">{open ? '−' : '+'}</i>
+                  <span>{t(g.key)}</span>
                 </button>
                 {open && links}
               </div>
@@ -93,13 +103,17 @@ export function Layout() {
       <button type="button" className="scrim" aria-label={t('common.close')} onClick={() => setOpen(false)} tabIndex={open ? 0 : -1} />
       <div className="content">
         <header className="top">
-          <button type="button" className="menubtn" aria-label={t('nav.menu')} aria-expanded={open} onClick={() => setOpen(o => !o)}>☰</button>
+          <button type="button" className="menubtn" aria-label={t('nav.menu')} aria-expanded={open} onClick={() => setOpen(o => !o)}><Icon name="menu" size={22} /></button>
           <h1>{title}</h1>
+          <button type="button" className="themebtn" onClick={flipTheme} aria-label={t(prefs.theme === 'light' ? 'theme.toDark' : 'theme.toLight')} title={t(prefs.theme === 'light' ? 'theme.toDark' : 'theme.toLight')}>
+            <Icon name={prefs.theme === 'light' ? 'moon' : 'sun'} />
+          </button>
         </header>
         <main id="main" tabIndex={-1}>
           <ErrorBoundary message={t('common.error')} retry={t('common.retry')}><Outlet /></ErrorBoundary>
         </main>
       </div>
+      {auth.desk && auth.can('members.view') && <AlertWatch />}
     </div>
   );
 }

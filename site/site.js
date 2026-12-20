@@ -29,6 +29,16 @@
       });
       nav.addEventListener('click', e => { if (e.target.closest('a')) { nav.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); } });
     }
+    /* ----- light / dark switch (theme.js applies the saved choice before paint) ----- */
+    const themeBtn = $('.theme-btn'), metaColor = $('meta[name="theme-color"]');
+    const paintMeta = () => { if (metaColor) metaColor.setAttribute('content', root.dataset.theme === 'light' ? '#f7f6f4' : '#0a0a0b'); };
+    paintMeta();
+    if (themeBtn) themeBtn.addEventListener('click', () => {
+      const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('site.theme', next); } catch { /* private mode */ }
+      paintMeta();
+    });
 
     /* ----- stagger indexes (CSS reads --i) ----- */
     $$('.split').forEach(h => $$('.w > span', h).forEach((s, i) => s.style.setProperty('--i', i)));

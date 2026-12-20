@@ -75,6 +75,15 @@ describe('website pages', () => {
     expect(plans).not.toContain('Hidden plan');
     for (const p of ['/gallery', '/tools', '/contact']) expect((await get(`/api/site?p=${p}`)).status).toBe(200);
     expect((await get('/api/site?p=/nope')).status).toBe(404);
+    // privacy page: the standard text until the owner writes one (escaped, "# " lines become headings)
+    expect((await get('/privacy')).text).toContain('What we collect');
+    await call('website.save', { privacyText: '# Our rules\n\n<b>No spam</b> ever' }, c);
+    const priv = (await get('/privacy')).text;
+    expect(priv).toContain('<h3>Our rules</h3>');
+    expect(priv).toContain('&lt;b&gt;No spam&lt;/b&gt; ever');
+    expect(priv).not.toContain('What we collect');
+    expect((await get('/')).text).toContain('href="/privacy"');
+    expect((await get('/sitemap.xml')).text).toContain('/privacy</loc>');
     expect((await get('/robots.txt')).text).toContain('Disallow: /app/');
     expect((await get('/sitemap.xml')).text).toContain('<loc>https://gym.example.com/plans</loc>');
   });
