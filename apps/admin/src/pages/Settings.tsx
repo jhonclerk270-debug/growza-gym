@@ -108,6 +108,9 @@ export function SettingsPage() {
           <Field label={t('settings.hours')} error={f.errors.openingHours}>
             {id => <textarea id={id} rows={3} maxLength={300} value={f.form.openingHours} onChange={e => f.set('openingHours', e.target.value)} />}
           </Field>
+          <Field label={t('settings.payInfo')} error={f.errors.payInfo}>
+            {id => <textarea id={id} rows={3} maxLength={600} placeholder={t('settings.payInfoPh')} value={f.form.payInfo} onChange={e => f.set('payInfo', e.target.value)} />}
+          </Field>
           <Field label={t('settings.waiver')} error={f.errors.waiverText}>
             {id => <textarea id={id} rows={5} maxLength={5000} value={f.form.waiverText} onChange={e => f.set('waiverText', e.target.value)} />}
           </Field>

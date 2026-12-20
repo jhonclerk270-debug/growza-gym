@@ -27,7 +27,8 @@ export const settingsSchema = z.object({
   staticCards: z.boolean(),
   soonDays: intIn(0, 15), graceDays: intIn(0, 30), gayabDays: intIn(3, 60), maxFreezeDays: intIn(0, 365),
   brandColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'validation.color'),
-  openingHours: text(300), waiverText: text(5000)
+  openingHours: text(300), waiverText: text(5000),
+  payInfo: text(600)
 });
 export type SettingsInput = z.input<typeof settingsSchema>;
 

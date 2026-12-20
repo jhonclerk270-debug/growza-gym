@@ -96,6 +96,8 @@ export interface GymSettings {
   brandColor: string;
   openingHours: string;
   waiverText: string;
+  /** Phase 3B: where members send money from their phone (JazzCash / Easypaisa number, bank IBAN…), shown in the member app. */
+  payInfo: string;
   updatedAt: number;
 }
 

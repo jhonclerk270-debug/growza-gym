@@ -214,3 +214,12 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - **Check-in tablet:** camera sleeps after 10 s without a card; a big centred "Scan your entry" button wakes it. Gate sounds are now soft sine/triangle notes (no buzzer).
 - **Look:** admin accent = the website brand colour (`/theme.css`, orange by default) in dark and light; light/dark switch in the admin top bar (saved to the profile) and on the website header (saved on the device, `site/theme.js` applies it before paint). Emoji menu icons replaced by line icons; +/− on section headings removed.
 - **Privacy policy:** Admin → Website → Privacy policy (empty = standard text). Shown at `/privacy`, linked in the footer, in the sitemap.
+
+## Phase 3B — Member app /me (2026-12-20)
+- ✅ Member sign-in with email + password at `/me` (own endpoint `POST /api/portal`, own cookie `gym_member`; staff and member logins can never be used for each other). 5 wrong passwords lock the email for 15 minutes.
+- ✅ Staff invite: Member profile → Member app → "Invite to member app" (needs the member's email; refuses staff emails and emails another member uses). Firebase emails a "set your password" link; "Tell them on WhatsApp" sends the /me link. "Turn off" signs the member out at once.
+- ✅ My card: live entry QR (changes every 30 s; a screenshot stops working), status, fee date, visits.
+- ✅ Pay: renew (same or another plan) or pay dues; shows the gym's account details (Gym settings → "Where members send money"); member enters the transaction ID → a `pending_verification` payment that counts nowhere until staff approve it in **Payment checks** (approval works exactly like a desk payment, with invoice). Max 3 waiting; the same transaction ID can't be sent twice; cash is not offered; a waiting payment can be taken back. Then "Send screenshot on WhatsApp".
+- ✅ History: last 35 days attendance, payments with status (paid / being checked / not accepted + reason). Profile: details (read-only), language, light/dark, change password by email, sign out.
+- Tested: `server/test/portal.test.ts` (8 tests).
+- ❌ Phase 3C (next): admin "Requests" for freeze/profile-change requests from the app, list of who has the app.

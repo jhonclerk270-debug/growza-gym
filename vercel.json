@@ -103,6 +103,14 @@
       "destination": "/app/desk.html"
     },
     {
+      "source": "/me",
+      "destination": "/app/me.html"
+    },
+    {
+      "source": "/me/:path*",
+      "destination": "/app/me.html"
+    },
+    {
       "source": "/reception/:path*",
       "destination": "/app/desk.html"
     },

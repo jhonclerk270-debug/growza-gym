@@ -1,5 +1,5 @@
 /** One member: overview, payments & invoices, attendance, freezes; every action on the member. */
-import { addDays, type MemberView, memberStatus, type Payment, paymentKind, paymentStatus } from '@gym/shared';
+import { addDays, type MemberView, memberStatus, type Payment, paymentKind, paymentStatus, toE164, waLink } from '@gym/shared';
 import { type ChangeEvent, type ReactNode, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
@@ -77,14 +77,14 @@ export function MemberProfilePage() {
           {m.left && m.cancelReason && <p className="muted sm">{t('mp.cancelledBecause', { reason: m.cancelReason })}</p>}
         </div>
         <div className="actions">
-          <Action show={canPay && !m.left} kind="primary" onClick={() => setDialog('sale')}>💸 {t('mp.takeFee')}</Action>
+          <Action show={canPay && !m.left} kind="primary" onClick={() => setDialog('sale')}>{t('mp.takeFee')}</Action>
           <Action show={canPay && (m.dueAmount ?? 0) > 0} onClick={() => setDialog('dues')}>{t('mp.payDues')}</Action>
           <Action show={canPay && !m.left && st.key !== 'frozen'} onClick={() => setDialog('upgrade')}>{t('mp.changePlan')}</Action>
-          <Action show={canEdit && !m.left && st.key !== 'expired' && !(m.freeze && m.freeze.to > today)} onClick={() => setDialog('freeze')}>❄️ {t('mp.freeze')}</Action>
+          <Action show={canEdit && !m.left && st.key !== 'expired' && !(m.freeze && m.freeze.to > today)} onClick={() => setDialog('freeze')}>{t('mp.freeze')}</Action>
           <Action show={canEdit && !!m.freeze && m.freeze.to > today} onClick={() => setDialog('unfreeze')}>{t('mp.unfreeze')}</Action>
-          <Action show={true} onClick={() => void whatsapp(st.key === 'ok' ? 'welcome' : 'remind')}>💬 {st.key === 'ok' ? t('mp.sendCard') : t('mp.sendReminder')}</Action>
-          <Action show={!!m.lastIn && st.key !== 'expired' && st.key !== 'left'} onClick={() => void whatsapp('gayab')}>💬 {t('mp.sendMiss')}</Action>
-          <Action show={true} onClick={() => setDialog('card')}>🪪 {t('mp.card')}</Action>
+          <Action show={true} onClick={() => void whatsapp(st.key === 'ok' ? 'welcome' : 'remind')}>{st.key === 'ok' ? t('mp.sendCard') : t('mp.sendReminder')}</Action>
+          <Action show={!!m.lastIn && st.key !== 'expired' && st.key !== 'left'} onClick={() => void whatsapp('gayab')}>{t('mp.sendMiss')}</Action>
+          <Action show={true} onClick={() => setDialog('card')}>{t('mp.card')}</Action>
           <Action show={canEdit} onClick={() => setDialog('edit')}>{t('common.edit')}</Action>
         </div>
       </section>
@@ -130,6 +130,7 @@ export function MemberProfilePage() {
         </section>
       )}
 
+      {tab === 'overview' && <MemberApp member={m} canEdit={canEdit} />}
       {tab === 'payments' && <PaymentsTab payments={data.payments} canRefund={auth.can('payments.refund')} onRefund={() => setDialog('refund')} />}
       {tab === 'attendance' && <Attendance recent={m.recent ?? []} today={today} />}
       {tab === 'freezes' && (
@@ -227,5 +228,39 @@ function CardDialog({ member, photo, gym, onClose }: { member: MemberView; photo
         </div>
       )}
     </Modal>
+  );
+}
+
+/** Phase 3B: the member's own login for the member app (/me). */
+function MemberApp({ member, canEdit }: { member: MemberView; canEdit: boolean }) {
+  const t = useT(), toast = useToast(), errText = useErrorText(), { settings } = useSession(), fmt = useFmt(), today = useToday(), ago = useAgo();
+  const { data, reload } = useLoad(() => api('members.app', { id: member.id }), [member.id]);
+  const [busy, setBusy] = useState(false), [asking, setAsking] = useState(false);
+  const login = data?.login ?? null;
+  const link = `${location.origin}/me`;
+  async function invite() {
+    setBusy(true);
+    try { await api('members.appInvite', { id: member.id }); toast(t('mapp.sent', { email: member.email ?? '' })); reload(); } catch (e) { toast(errText(e).text, 'bad'); } finally { setBusy(false); }
+  }
+  async function off() {
+    try { await api('members.appOff', { id: member.id }); toast(t('common.saved')); reload(); } catch (e) { toast(errText(e).text, 'bad'); } finally { setAsking(false); }
+  }
+  const phone = toE164(member.phone, settings.phoneCode);
+  const waText = t('mapp.waText', { name: member.name, gym: settings.name, link, email: member.email ?? '' });
+  return (
+    <section className="card stack">
+      <div className="row"><h2 className="grow">{t('mapp.title')}</h2>{login ? <span className="pill tone-ok">{t('mapp.on')}</span> : <span className="pill tone-mute">{t('mapp.offPill')}</span>}</div>
+      <p className="muted sm">{t('mapp.help')}</p>
+      {login && <p className="sm">{login.email} · {login.lastLoginAt ? t('mapp.lastIn', { when: ago(login.lastLoginAt, today) }) : t('mapp.notYet', { day: fmt.day(new Intl.DateTimeFormat('en-CA', { timeZone: settings.timeZone }).format(login.invitedAt)) })}</p>}
+      {!member.email && <p className="banner warn">{t('mapp.needEmail')}</p>}
+      {canEdit && (
+        <div className="row">
+          {member.email && <button type="button" className="btn primary sm" disabled={busy} onClick={() => void invite()}>{login ? t('mapp.resend') : t('mapp.invite')}</button>}
+          {login && phone && <a className="btn ghost sm" href={waLink(phone, waText)} target="_blank" rel="noopener">{t('mapp.whatsapp')}</a>}
+          {login && <button type="button" className="btn ghost sm bad" onClick={() => setAsking(true)}>{t('mapp.turnOff')}</button>}
+        </div>
+      )}
+      {asking && <Confirm danger text={t('mapp.offAsk', { name: member.name })} onNo={() => setAsking(false)} onYes={() => off()} />}
+    </section>
   );
 }

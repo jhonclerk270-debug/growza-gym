@@ -9,15 +9,20 @@ import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { createHandler } from '../server/app.js';
 import { memoryIdentity, memoryStore } from '../server/memory.js';
+import { createPortalHandler } from '../server/portal.js';
 import { createSiteHandler } from '../server/site.js';
 
 const pin = String(100000 + (randomBytes(4).readUInt32BE() % 900000));
 const identity = memoryIdentity();
 identity.users.set('server@local.test', { uid: 'serveruid000', password: 'x' });
+// No real email here: a "set your password" link instead sets this test password and says so in the log.
+const DEV_PASSWORD = 'member-pass-123';
+identity.sendReset = async email => { const u = identity.users.get(email.toLowerCase()); if (u) { u.password = DEV_PASSWORD; console.log(`[dev] password for ${email} is now ${DEV_PASSWORD}`); } };
 // One store for the whole run (createHandler calls getDeps on every request).
 const deps = { store: memoryStore(), identity, sessionSecret: randomBytes(32).toString('hex'), qrSecret: randomBytes(32).toString('hex'), adminPin: pin, serverEmail: 'server@local.test', configured: true };
 const api = createHandler(() => deps);
 const site = createSiteHandler(() => deps);
+const portal = createPortalHandler(() => deps);
 const SITE = /^\/(plans|gallery|tools|contact|join|privacy|sitemap\.xml|robots\.txt|theme\.css|img\/[a-z0-9]{12}\.jpg)?\/?$/;
 
 const dist = join(import.meta.dirname, '..', 'dist');
@@ -27,9 +32,11 @@ createServer((req, res) => {
   const url = new URL(req.url ?? '/', 'http://localhost');
   // Browsers accept "Secure" cookies on http://localhost, so sign-in works here too.
   if (url.pathname === '/api/app') return void api(req, res);
+  if (url.pathname === '/api/portal') return void portal(req, res);
   if (SITE.test(url.pathname)) return void site(req, res); // the website (vercel.json rewrites these to api/site)
   if (url.pathname === '/checkin') url.pathname = '/app/checkin.html'; // same as the vercel.json rewrites
   if (/^\/reception(\/|$)/.test(url.pathname)) url.pathname = '/app/desk.html';
+  if (/^\/me(\/|$)/.test(url.pathname)) url.pathname = '/app/me.html';
   if (url.pathname === '/admin') url.pathname = '/admin.html';
   let file = normalize(join(dist, decodeURIComponent(url.pathname)));
   if (!file.startsWith(dist)) { res.statusCode = 403; return res.end(); }

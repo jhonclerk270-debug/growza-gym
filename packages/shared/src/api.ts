@@ -6,6 +6,7 @@ import type {
   rejectSchema, saleSchema, deskAddSchema, settingsSchema, setupSchema, staffInviteSchema, staffUpdateSchema, upgradeSchema
 } from './schemas.js';
 import type { Lead, WebsiteContent } from './site.js';
+import type { MemberLogin } from './portal.js';
 import type { leadSchema, leadUpdateSchema, websiteSchema } from './site.js';
 import type { AuditEntry, Branch, DeskScreen, GymSettings, PaymentMethod, StaffView } from './types.js';
 
@@ -91,6 +92,9 @@ export interface ApiMap {
   'members.unfreeze': [{ memberId: string }, { member: MemberView }];
   'members.card': [{ id: string }, { token: string }];
   'members.newCard': [{ id: string }, { token: string }];
+  'members.app': [{ id: string }, { login: MemberLogin | null }];
+  'members.appInvite': [{ id: string }, { login: MemberLogin }];
+  'members.appOff': [{ id: string }, { ok: true }];
   'members.photo': [{ id: string; dataUrl: string }, { member: MemberView }];
   'members.import': [{ rows: ImportRow[]; branchId?: string }, { count: number }];
   'members.migrate': [Record<string, never>, { updated: number }];

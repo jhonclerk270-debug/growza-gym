@@ -27,6 +27,6 @@ export function defaultSettings(region: RegionKey = 'pk'): GymSettings {
     region, currency: r.currency, locale: r.locale, timeZone: r.timeZone, phoneCode: r.phoneCode, language: r.language,
     taxPercent: r.taxPercent, taxLabel: r.taxLabel, taxInclusive: true, paymentMethods: [...r.paymentMethods],
     invoicePrefix: 'INV-', memberPrefix: 'GYM-', staticCards: true, soonDays: 3, graceDays: 3, gayabDays: 10, maxFreezeDays: 30,
-    brandColor: '#c8f031', openingHours: '', waiverText: '', updatedAt: 0
+    brandColor: '#c8f031', openingHours: '', waiverText: '', payInfo: '', updatedAt: 0
   };
 }
