@@ -56,7 +56,7 @@ export function App() {
             <Route path="members" element={<Guard perm="members.view"><MembersPage /></Guard>} />
             <Route path="members/:id" element={<Guard perm="members.view"><MemberProfilePage /></Guard>} />
             <Route path="attendance" element={<Guard perm="checkin.use"><AttendancePage /></Guard>} />
-            <Route path="alerts" element={<Guard perm="reports.view"><AlertsPage /></Guard>} />
+            <Route path="alerts" element={<Guard perm="members.view"><AlertsPage /></Guard>} />
             <Route path="leads" element={<Guard perm="leads.manage"><LeadsPage /></Guard>} />
             <Route path="settings/website" element={<Guard perm="settings.edit"><WebsitePage /></Guard>} />
             <Route path="plans" element={<Guard perm="plans.manage"><PlansPage /></Guard>} />

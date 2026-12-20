@@ -204,3 +204,4 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
   - Owner / manager (`/app/attendance`): also Last month and any dates (up to a year), visits per day chart, visits per member, full list, search by name.
   - Member profile → "Attendance" link shows one member's visits.
 - New action `checkin.range` (perm `checkin.use`, not for the tablet). No new data.
+- 2026-12-20: **Security alerts** (unpaid member scanned or let in) are now on the counter screen too (`/reception/alerts`): `alerts.list` / `alerts.seen` need `members.view` instead of `reports.view` (owner, manager, receptionist; not trainers or the check-in tablet).

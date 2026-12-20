@@ -60,6 +60,7 @@ describe('counter screen', () => {
     expect((await call('members.list', {}, ck, D)).status).toBe(200);
     expect((await call('pay.duesList', {}, ck, D)).status).toBe(200);
     expect((await call('leads.list', {}, ck, D)).status).toBe(200);
+    expect((await call('alerts.list', {}, ck, D)).status).toBe(200); // security alerts are on the counter too
     const m = await call('members.save', { name: 'New Member', phone: '0300 1112222', planId: 'm1', fee: 0, joined: dayIn('Asia/Karachi', Date.now()), dueDate: '', branchId: 'main' }, ck, D);
     expect(m.status).toBe(200);
     // reports, refunds, staff, settings, PINs: refused

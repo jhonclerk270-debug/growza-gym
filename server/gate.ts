@@ -303,8 +303,9 @@ export const GATE_OPS = {
   },
 
   /** Security alerts of the last 7 days (an unpaid member scanned or was let in). */
+  // The counter (receptionist) sees these too: it is who stops an unpaid member at the door.
   'alerts.list': {
-    perm: 'reports.view',
+    perm: 'members.view',
     async run(ctx, _i, me) {
       const { store } = ctx.deps;
       const s = await getSettings(store);
@@ -316,7 +317,7 @@ export const GATE_OPS = {
   },
 
   'alerts.seen': {
-    perm: 'reports.view',
+    perm: 'members.view',
     async run(ctx, input) {
       const { store } = ctx.deps;
       const ids = Array.isArray(input.ids) ? input.ids.map(String) : [];
