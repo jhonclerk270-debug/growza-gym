@@ -103,7 +103,7 @@ export function MemberProfilePage() {
             <div><dt>{t('mp.code')}</dt><dd>{m.code || '—'}</dd></div>
             <div><dt>{t('mp.joinedOn')}</dt><dd>{fmt.day(m.joined)}</dd></div>
             <div><dt>{t('mf.dueDate')}</dt><dd>{fmt.day(m.dueDate)}</dd></div>
-            <div><dt>{t('mp.lastCame')}</dt><dd>{ago(m.lastIn, today)} · {t('mp.visits', { n: m.visits ?? 0 })}</dd></div>
+            <div><dt>{t('mp.lastCame')}</dt><dd>{ago(m.lastIn, today)} · {t('mp.visits', { n: m.visits ?? 0 })} · <Link to={`/attendance?member=${encodeURIComponent(m.id)}&name=${encodeURIComponent(m.name)}`}>{t('att.see')}</Link></dd></div>
             {m.email && <div><dt>{t('mf.email')}</dt><dd>{m.email}</dd></div>}
             {m.dob && <div><dt>{t('mf.dob')}</dt><dd>{fmt.day(m.dob)}</dd></div>}
             {m.gender && <div><dt>{t('mf.gender')}</dt><dd>{t(`gender.${m.gender}`)}</dd></div>}
@@ -216,12 +216,14 @@ function CardDialog({ member, photo, gym, onClose }: { member: MemberView; photo
       footer={<><button type="button" className="btn ghost" onClick={onClose}>{t('common.close')}</button><button type="button" className="btn primary" onClick={() => window.print()}>{t('common.print')}</button></>}>
       {error ? <p className="banner bad">{errText(error).text}</p> : !data ? <Skeleton rows={2} /> : (
         <div className="idcard printable">
-          <div className="idtop"><b>{gym}</b>{member.code && <span>{member.code}</span>}</div>
-          <div className="idbody">
+          <div className="idtop"><b>{gym}</b></div>
+          <div className="idqr"><QrCode text={cardLink(data.token)} size={220} label={`QR ${member.name}`} /></div>
+          <div className="idwho">
             {photo ? <img src={photo} alt="" /> : null}
-            <div><b className="idname">{member.name}</b><QrCode text={cardLink(data.token)} size={180} label={`QR ${member.name}`} /></div>
+            <b className="idname">{member.name}</b>
+            {member.code && <span className="idcode">{member.code}</span>}
           </div>
-          <a className="sm idlink" href={cardLink(data.token)} target="_blank" rel="noopener">{cardLink(data.token).replace(/#k=.*/, '#…')}</a>
+          <p className="idscan">{t('mp.cardScan')}</p>
         </div>
       )}
     </Modal>

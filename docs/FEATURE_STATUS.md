@@ -195,3 +195,12 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - Each payment still records who took it (the PIN person's name).
 - 5 wrong PINs from one network lock the counter screen for 15 minutes. The screen signs out after 12 hours unused, and after 7 days at most.
 - A manager screen and a separate cashier role were considered and dropped at the owner's request (most gyms have an owner + counter staff only).
+
+## ID card, scanner-only tablet, Attendance (2026-12-20, owner's request)
+- **ID card**: vertical, card size (54 × 86 mm when printed), gym name on top, a big QR in the middle, name + member no. below, "Scan at the entrance". The long link is no longer printed.
+- **Check-in tablet `/checkin`**: only the full-screen scanner now. A member shows their QR, the screen says who came, or why not (fee not paid, expired, frozen…), then clears. The desk mode (search, today's list) moved out.
+- **Attendance** page (new, `/attendance` in the admin and on the counter):
+  - Counter (`/reception/attendance`): Today, This week, This month (server allows at most the last 31 days), check in by name for a forgotten card, mark "Left".
+  - Owner / manager (`/app/attendance`): also Last month and any dates (up to a year), visits per day chart, visits per member, full list, search by name.
+  - Member profile → "Attendance" link shows one member's visits.
+- New action `checkin.range` (perm `checkin.use`, not for the tablet). No new data.

@@ -39,7 +39,7 @@ export const DESK_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   'members.card', 'members.newCard', 'members.photo', 'members.reminded',
   'plans.list', 'promos.check',
   'pay.sale', 'pay.upgradeQuote', 'pay.upgrade', 'pay.dues', 'pay.duesList', 'receipt.get',
-  'checkin.scan', 'checkin.find', 'checkin.enter', 'checkin.day', 'checkin.checkout',
+  'checkin.scan', 'checkin.find', 'checkin.enter', 'checkin.day', 'checkin.checkout', 'checkin.range',
   'leads.list', 'leads.update', 'leads.delete'
 ]);
 

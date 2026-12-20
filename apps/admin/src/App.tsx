@@ -27,6 +27,7 @@ const AlertsPage = page(() => import('./pages/Alerts'), 'AlertsPage');
 const GateScreenPage = page(() => import('./pages/GateScreen'), 'GateScreenPage');
 const WebsitePage = page(() => import('./pages/Website'), 'WebsitePage');
 const LeadsPage = page(() => import('./pages/Leads'), 'LeadsPage');
+const AttendancePage = page(() => import('./pages/Attendance'), 'AttendancePage');
 const DesksPage = page(() => import('./pages/Desks'), 'DesksPage');
 const DeskLogin = page(() => import('./pages/Desks'), 'DeskLogin');
 
@@ -54,6 +55,7 @@ export function App() {
             <Route index element={<DashboardPage />} />
             <Route path="members" element={<Guard perm="members.view"><MembersPage /></Guard>} />
             <Route path="members/:id" element={<Guard perm="members.view"><MemberProfilePage /></Guard>} />
+            <Route path="attendance" element={<Guard perm="checkin.use"><AttendancePage /></Guard>} />
             <Route path="alerts" element={<Guard perm="reports.view"><AlertsPage /></Guard>} />
             <Route path="leads" element={<Guard perm="leads.manage"><LeadsPage /></Guard>} />
             <Route path="settings/website" element={<Guard perm="settings.edit"><WebsitePage /></Guard>} />

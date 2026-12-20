@@ -111,3 +111,27 @@ describe('check-in screen', () => {
     expect((await call('auth.status', {}, g)).json.session).toBeNull();
   });
 });
+
+describe('attendance (checkin.range)', () => {
+  it('counts visits per day and per member; the tablet cannot read it', async () => {
+    const own = await owner();
+    await call('gate.newPin', {}, own);
+    const pin = (await call('gate.info', {}, own)).json.pin as string;
+    const g = await screen(pin);
+    expect((await call('checkin.enter', { id: 'paidmember' }, own)).status).toBe(200);
+    const d10 = addDays(today(), -10), d60 = addDays(today(), -60);
+    const seed = (id: string, day: string, over: object = {}) => store.set(`checkins/${day}_${id}`, { id: `${day}_${id}`, memberId: id, name: id === 'paidmember' ? 'Paid Pete' : 'Owing Olga', day, at: Date.parse(`${day}T10:00:00Z`), color: 'green', key: 'ok', how: 'qr', ...over });
+    await seed('paidmember', d10); await seed('owesmoney', d10, { color: 'red', allowed: false, key: 'expired' }); await seed('paidmember', d60);
+
+    const r = await call('checkin.range', { from: addDays(today(), -90), to: today() }, own);
+    expect(r.status).toBe(200);
+    expect(r.json.totals).toMatchObject({ visits: 3, members: 1, denied: 1 });
+    expect(r.json.members[0]).toMatchObject({ memberId: 'paidmember', visits: 3 });
+    expect(r.json.days.find((d: { day: string }) => d.day === d10)).toMatchObject({ visits: 1, denied: 1 });
+
+    const one = await call('checkin.range', { from: addDays(today(), -30), to: today(), memberId: 'owesmoney' }, own);
+    expect(one.json.totals).toMatchObject({ visits: 0, denied: 1 });
+
+    expect((await call('checkin.range', {}, g)).status).toBe(401); // the entrance tablet only scans
+  });
+});

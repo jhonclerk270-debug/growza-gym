@@ -243,6 +243,48 @@ export const GATE_OPS = {
     }
   },
 
+  /**
+   * Attendance for a date range: totals, visits per day, visits per member and the latest check-ins.
+   * The counter (no reports.view) sees at most the last 31 days (today, this week, this month);
+   * the owner / manager any range up to a year. One member only when memberId is given.
+   */
+  'checkin.range': {
+    perm: 'checkin.use',
+    async run(ctx, input, me) {
+      const { store } = ctx.deps;
+      const s = await getSettings(store), cur = today(s, ctx.now);
+      const to = isDay(input.to) && input.to <= cur ? input.to : cur;
+      let from = isDay(input.from) && input.from <= to ? input.from : to;
+      const oldest = can(me, 'reports.view') ? addDays(to, -366) : addDays(cur, -31);
+      if (from < oldest) from = oldest;
+      const memberId = typeof input.memberId === 'string' && isMemberId(input.memberId) ? input.memberId : '';
+      const raw = memberId
+        ? (await store.query<Checkin>('checkins', { where: [['memberId', '==', memberId]] })).map(d => d.data).filter(c => c.day >= from && c.day <= to)
+        : (await store.query<Checkin>('checkins', { where: [['day', '>=', from], ['day', '<=', to]] })).map(d => d.data);
+      const list = raw.filter(c => inScope(me, c.branchId || MAIN_BRANCH)).sort((a, b) => b.at - a.at);
+      const came = list.filter(c => c.allowed !== false && c.color !== 'red');
+      const days = new Map<string, { day: string; visits: number; denied: number }>();
+      for (let d = from; d <= to; d = addDays(d, 1)) days.set(d, { day: d, visits: 0, denied: 0 });
+      const people = new Map<string, { memberId: string; name: string; visits: number; lastAt: number }>();
+      for (const c of list) {
+        const row = days.get(c.day);
+        const ok = c.allowed !== false && c.color !== 'red';
+        if (row) { if (ok) row.visits++; else row.denied++; }
+        if (!ok) continue;
+        const p = people.get(c.memberId) ?? { memberId: c.memberId, name: c.name, visits: 0, lastAt: 0 };
+        p.visits++; if (c.at > p.lastAt) { p.lastAt = c.at; p.name = c.name; }
+        people.set(c.memberId, p);
+      }
+      return {
+        from, to, today: cur,
+        totals: { visits: came.length, members: people.size, denied: list.length - came.length, inside: to === cur ? list.filter(c => insideNow(c, ctx.now)).length : 0 },
+        days: [...days.values()],
+        members: [...people.values()].sort((a, b) => b.visits - a.visits || b.lastAt - a.lastAt),
+        checkins: list.slice(0, 1500)
+      };
+    }
+  },
+
   'checkin.checkout': {
     perm: 'checkin.use',
     gate: true,

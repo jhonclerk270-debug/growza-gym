@@ -10,6 +10,7 @@ export interface NavItem { to: string; key: string; icon: string; perm?: Permiss
 export const NAV: NavItem[] = [
   { to: '/', key: 'nav.dashboard', icon: '🏠' },
   { to: '/members', key: 'nav.members', icon: '🏋️', perm: 'members.view' },
+  { to: '/attendance', key: 'nav.attendance', icon: '📅', perm: 'checkin.use' },
   { to: '/payments', key: 'nav.payments', icon: '💵', perm: 'reports.view' },
   { to: '/dues', key: 'nav.dues', icon: '⏳', perm: 'payments.record' },
   { to: '/verify', key: 'nav.verify', icon: '✅', perm: 'payments.verify' },
@@ -27,7 +28,7 @@ export const NAV: NavItem[] = [
 ];
 
 /** Pages a staff screen may show (its person's role narrows this further). The rest stays in the owner's admin. */
-const DESK_PAGES = new Set(['/', '/members', '/dues', '/leads']);
+const DESK_PAGES = new Set(['/', '/members', '/attendance', '/dues', '/leads']);
 
 /** The menu this person sees here: their role's pages, and on a staff screen only the screen pages. */
 export function useNavItems(): NavItem[] {

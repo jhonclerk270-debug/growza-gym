@@ -1,7 +1,7 @@
 /** The counter screen (/reception): each receptionist / cashier signs in with their own PIN; only counter work, never reports or settings. */
 import { PassThrough } from 'node:stream';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { dayIn } from '../../packages/shared/src/index.js';
+import { addDays, dayIn } from '../../packages/shared/src/index.js';
 import type { Deps } from '../actions.js';
 import { createHandler } from '../app.js';
 import { memoryIdentity, memoryStore } from '../memory.js';
@@ -107,5 +107,18 @@ describe('counter screen', () => {
     for (let i = 0; i < 5; i++) await call('desk.login', { screen: D, pin: '111111' }, '', D, '9.9.9.9');
     expect((await call('desk.login', { screen: D, pin: '111111' }, '', D, '9.9.9.9')).status).toBe(429);
     expect((await call('desk.status', { screen: 'manager' }, '', 'manager')).status).toBe(403); // no such screen
+  });
+});
+
+describe('counter attendance', () => {
+  it('the counter sees at most the last 31 days', async () => {
+    const own = await owner();
+    const add = await call('desk.add', { name: 'Ali', phone: '', branchIds: ['main'] }, own);
+    const ck = (await call('desk.login', { screen: D, pin: add.json.pin.pin }, '', D)).cookies.gym_desk_reception ?? '';
+    const r = await call('checkin.range', { from: '2020-01-01' }, ck, D);
+    expect(r.status).toBe(200);
+    expect(r.json.from).toBe(addDays(r.json.today, -31));
+    const o = await call('checkin.range', { from: '2020-01-01' }, own);
+    expect(o.json.from).toBe(addDays(o.json.to, -366));
   });
 });

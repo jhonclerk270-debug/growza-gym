@@ -48,6 +48,15 @@ export interface Dashboard {
   alerts: Alert[];
 }
 
+/** Attendance for a date range (checkin.range). checkins: the latest 1500 rows of the range. */
+export interface Attendance {
+  from: string; to: string; today: string;
+  totals: { visits: number; members: number; denied: number; inside: number };
+  days: { day: string; visits: number; denied: number }[];
+  members: { memberId: string; name: string; visits: number; lastAt: number }[];
+  checkins: Checkin[];
+}
+
 /** Everything the admin needs after sign-in. */
 export interface Session { user: StaffView; settings: GymSettings; branches: Branch[] }
 
@@ -108,6 +117,7 @@ export interface ApiMap {
   'checkin.enter': [{ id: string; branchId?: string }, { result: GateResult }];
   'checkin.day': [{ day?: string }, { day: string; checkins: Checkin[]; inside: number }];
   'checkin.checkout': [{ id: string }, { checkin: Checkin }];
+  'checkin.range': [{ from?: string; to?: string; memberId?: string }, Attendance];
   'alerts.list': [Record<string, never>, { alerts: Alert[] }];
   'alerts.seen': [{ ids?: string[]; all?: boolean }, { seen: string[] }];
   /* the check-in screen (/checkin): a tablet signed in with the 6-digit check-in PIN, nothing else */

@@ -208,13 +208,17 @@ a.kpi b:not(.bad):not(.warn) { color: var(--text); }
 .calrow span.today { outline: 1px solid var(--accent); color: var(--text); }
 
 /* ID card */
-.idcard { inline-size: min(340px, 100%); margin: 0 auto; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; color: #111; }
-.idtop { display: flex; justify-content: space-between; gap: 8px; padding: 10px 14px; background: #111; color: #fff; }
-.idbody { display: flex; gap: 12px; padding: 14px; align-items: center; }
-.idbody img { inline-size: 80px; block-size: 100px; object-fit: cover; border-radius: 8px; }
-.idname { display: block; margin-block-end: 6px; }
-.idbody .qr { padding: 0; }
-.idlink { display: block; padding: 0 14px 10px; color: #555; overflow-wrap: anywhere; }
+/* member ID card: vertical, card size (54 × 86 mm), big QR in the middle so the entrance scanner reads it easily */
+.idcard { inline-size: min(280px, 100%); aspect-ratio: 54 / 86; margin: 0 auto; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: #fff; color: #111; text-align: center; }
+.idtop { padding: 12px 14px; background: #111; color: #fff; font-size: 1.05rem; letter-spacing: .02em; }
+.idqr { flex: 1; display: grid; place-items: center; padding: 14px 14px 6px; }
+.idqr .qr { inline-size: 100%; block-size: auto; max-inline-size: 220px; padding: 0; }
+.idwho { display: grid; justify-items: center; gap: 2px; padding: 0 14px; }
+.idwho img { inline-size: 44px; block-size: 44px; object-fit: cover; border-radius: 50%; margin-block-end: 4px; }
+.idname { font-size: 1.15rem; line-height: 1.2; overflow-wrap: anywhere; }
+.idcode { font-family: ui-monospace, Consolas, monospace; font-size: .9rem; color: #444; }
+.idscan { margin: 8px 0 12px; font-size: .75rem; color: #666; }
+@media print { .idcard { inline-size: 54mm; border-radius: 3mm; border-color: #bbb; } .idtop { padding: 2.5mm; font-size: 3.2mm; } .idqr .qr { max-inline-size: 42mm; } .idname { font-size: 3.6mm; } .idscan { font-size: 2.4mm; margin: 1.5mm 0 2.5mm; } }
 
 /* receipt page */
 .receipt { padding: 24px 16px; display: flex; flex-direction: column; gap: 16px; align-items: center; }
@@ -358,3 +362,15 @@ fieldset.sub { border: 1px solid var(--line); border-radius: 10px; padding: 14px
 .desk-link .mono { margin: 0; overflow-wrap: anywhere; }
 .desk-pin { display: grid; justify-items: end; gap: 2px; min-inline-size: 120px; }
 .bigpin.sm { font-size: 1.5rem; letter-spacing: .2em; }
+
+/* ---------- attendance ---------- */
+.row.wrap { flex-wrap: wrap; }
+.att-stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.att-stat { display: grid; gap: 4px; }
+.att-stat span { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.att-stat b { font-size: 2rem; line-height: 1; }
+.att-stat.warn b { color: var(--warn); }
+.att-days { display: flex; align-items: flex-end; gap: 3px; block-size: 140px; overflow-x: auto; padding-block-end: 2px; }
+.att-day { flex: 1 0 14px; display: grid; grid-template-rows: 1fr auto; justify-items: center; gap: 4px; block-size: 100%; }
+.att-day i { align-self: end; inline-size: 100%; block-size: max(2px, var(--h, 0%)); border-radius: 4px 4px 0 0; background: var(--accent); }
+.att-day small { font-size: .65rem; color: var(--muted); }
