@@ -231,4 +231,8 @@ export const p3ur: Record<keyof typeof p3en, string> = {
   'att.more': "آخری {n} چیک اِن دکھائے جا رہے ہیں۔",
   'att.counterNote': "کاؤنٹر آج، اس ہفتے اور اس مہینے کی حاضری دیکھتا ہے۔",
   'att.see': "حاضری",
+  'nav.gPeople': "لوگ",
+  'nav.gMoney': "پیسے",
+  'nav.gSetup': "جم سیٹ اپ",
+  'nav.gTeam': "اسٹاف اور اسکرینز",
 };

@@ -123,7 +123,7 @@ details summary { cursor: pointer; color: var(--muted); margin-block-start: 4px;
 .side nav a { display: flex; gap: 10px; align-items: center; padding: 10px 12px; min-block-size: 44px; border-radius: 10px; color: var(--text); text-decoration: none; }
 .side nav a:hover { background: var(--panel2); }
 .side nav a.active { background: var(--panel2); color: var(--accent); font-weight: 600; }
-.side nav a.classic { margin-block-start: 12px; border: 1px dashed var(--line); }
+.side nav a.classic { border: 1px dashed var(--line); font-size: .9rem; }
 .side i { font-style: normal; inline-size: 22px; text-align: center; }
 .sfoot { border-block-start: 1px solid var(--line); padding: 12px 10px 0; display: flex; flex-direction: column; gap: 8px; }
 .who small { color: var(--muted); }
@@ -374,3 +374,14 @@ fieldset.sub { border: 1px solid var(--line); border-radius: 10px; padding: 14px
 .att-day { flex: 1 0 14px; display: grid; grid-template-rows: 1fr auto; justify-items: center; gap: 4px; block-size: 100%; }
 .att-day i { align-self: end; inline-size: 100%; block-size: max(2px, var(--h, 0%)); border-radius: 4px 4px 0 0; background: var(--accent); }
 .att-day small { font-size: .65rem; color: var(--muted); }
+
+/* ---------- sidebar sections ---------- */
+.side nav { gap: 6px; }
+.navgroup { display: flex; flex-direction: column; gap: 2px; }
+.navgroup + .navgroup { border-block-start: 1px solid var(--line); padding-block-start: 6px; }
+.navhead { display: flex; align-items: center; justify-content: space-between; inline-size: 100%; padding: 8px 12px 4px; background: none; border: 0; color: var(--muted); font: inherit; font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; border-radius: 8px; }
+.navhead:hover { color: var(--text); }
+.navhead i { font-style: normal; font-size: 1rem; }
+.side nav a { min-block-size: 40px; padding: 8px 12px; }
+.sfoot .who { display: grid; gap: 2px; padding: 6px 8px; margin-inline: -8px; border-radius: 10px; color: var(--text); text-decoration: none; }
+.sfoot .who:hover, .sfoot .who.active { background: var(--panel2); }

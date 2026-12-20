@@ -231,4 +231,8 @@ export const p3hi: Record<keyof typeof p3en, string> = {
   'att.more': "आख़िरी {n} चेक-इन दिखाए जा रहे हैं।",
   'att.counterNote': "काउंटर आज, इस हफ़्ते और इस महीने की हाज़िरी देखता है।",
   'att.see': "हाज़िरी",
+  'nav.gPeople': "लोग",
+  'nav.gMoney': "पैसे",
+  'nav.gSetup': "जिम सेटअप",
+  'nav.gTeam': "स्टाफ़ और स्क्रीन",
 };

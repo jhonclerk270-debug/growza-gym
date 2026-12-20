@@ -232,4 +232,8 @@ export const p3en = {
   'att.more': "Showing the latest {n} check-ins.",
   'att.counterNote': "The counter sees today, this week and this month.",
   'att.see': "Attendance",
+  'nav.gPeople': "People",
+  'nav.gMoney': "Money",
+  'nav.gSetup': "Gym setup",
+  'nav.gTeam': "Staff & screens",
 } as const;
