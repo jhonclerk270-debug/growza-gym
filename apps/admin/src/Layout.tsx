@@ -26,6 +26,7 @@ export const NAV: NavItem[] = [
   { to: '/settings/website', key: 'nav.website', icon: 'globe', group: 'setup', perm: 'settings.edit' },
   { to: '/settings/gym', key: 'nav.gym', icon: 'settings', group: 'setup', perm: 'settings.view' },
   { to: '/settings/branches', key: 'nav.branches', icon: 'pin', group: 'setup', perm: 'settings.view' },
+  { to: '/settings/backup', key: 'nav.backup', icon: 'download', group: 'setup', perm: 'settings.edit' },
   { to: '/settings/staff', key: 'nav.staff', icon: 'team', group: 'team', perm: 'staff.view' },
   { to: '/settings/desks', key: 'nav.desks', icon: 'monitor', group: 'team', perm: 'settings.edit' },
   { to: '/settings/checkin', key: 'nav.gateScreen', icon: 'scan', group: 'team', perm: 'settings.edit' },

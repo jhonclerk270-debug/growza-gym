@@ -8,6 +8,7 @@ import { StatusPill, useFmt } from '../gym';
 import { useT } from '../i18n';
 import { useNavItems } from '../Layout';
 import { LoadError, Skeleton, useLoad, useReloadOnReturn } from '../ui';
+import { BackupReminder } from './Backup';
 import { Bars, Columns, Heat, Pairs } from './Charts';
 import { Icon } from '../icons';
 
@@ -21,6 +22,7 @@ export function DashboardPage() {
         <p className="muted">{t(`role.${user.role}`)} · {open.map(b => b.name).join(', ')}</p>
         {user.lastLoginAt ? <p className="muted sm">{formatDateTime(user.lastLoginAt, settings)}</p> : null}
       </section>
+      {!auth.desk && auth.can('settings.edit') && <BackupReminder />}
       {auth.can('reports.view') ? <Business /> : (
         <section className="tiles">
           {nav.filter(n => n.to !== '/').map(n => (

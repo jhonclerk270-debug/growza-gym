@@ -11,6 +11,8 @@ export interface Change<T, R> { data: T | null; result?: R; also?: Write[] }
 export interface DocStore {
   get<T>(path: string): Promise<Doc<T> | null>;
   query<T>(collection: string, opts?: QueryOpts): Promise<Doc<T>[]>;
+  /** Up to `limit` documents in id order, after the id `after` ('' = from the start). For backups. */
+  page<T>(collection: string, after: string, limit: number): Promise<Doc<T>[]>;
   set(path: string, data: object): Promise<void>;
   /** Writes only if the document does not exist yet. false = it already existed. */
   create(path: string, data: object): Promise<boolean>;

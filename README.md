@@ -70,7 +70,17 @@ Everything about Firebase is in the Vercel environment variables plus `firebase/
 2. Change the four `FIREBASE_*` / `SERVER_*` values in Vercel.
 3. Redeploy.
 
-Keep `QR_SECRET` the same, so member cards keep working. The data does not move by itself: a new project starts empty.
+Keep `QR_SECRET` the same, so member cards keep working. The data does not move by itself: a new project starts empty. Download a backup first and restore it there.
+
+## Backup and restore
+
+The owner downloads a backup in Admin → **Backup**. To put one back:
+
+1. Make a file with the settings of the gym to restore into (same names as `.env.example`), for example `.env.restore`. It is ignored by git; delete it afterwards.
+2. Compare, which changes nothing: `npx tsx scripts/restore.ts <backup.json> --env .env.restore`
+3. Check the project name it prints. Add `--write` to put missing records back, and `--overwrite` as well to replace records that differ.
+
+Afterwards make new check-in and counter PINs. In a new Firebase project, staff and members also need new logins, because passwords are not in the file.
 
 ## How it works
 

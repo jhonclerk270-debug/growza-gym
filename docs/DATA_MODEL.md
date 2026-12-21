@@ -126,3 +126,6 @@ Every query (Phase 2 included) filters on one field only, so Firestore's automat
 
 ### Money mark (2026-12-21)
 - New `stats/money` `{ mark }`: changes with every payment; the dashboard rebuilds when it differs. Nothing renamed or removed.
+
+### Backup note (2026-12-21)
+- New `backups/last` `{ at, by, docs, full }`: when the owner last downloaded a backup. New collections must be added to `BACKUP_COLLECTIONS` (`packages/shared/src/backup.ts`).

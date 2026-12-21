@@ -8,3 +8,4 @@ export * from './i18n/index.js';
 export * from './site.js';
 export * from './api.js';
 export * from './portal.js';
+export * from './backup.js';

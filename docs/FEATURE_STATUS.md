@@ -235,3 +235,10 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - Real bug fixed: the member's new fee date was saved before the payment, so a failure in between left a paid member without a payment. Member, payment, invoice, audit line are now one commit (`updateMemberWith`, `Change.also`). Same for dues, refunds and approvals.
 - Dashboard: any money change is seen at once (`stats/money.mark`), not after up to 60 s. A member payment approved in a later month is added to its own month. Payments and Dashboard reload when you come back to the tab; Payments left open overnight includes today.
 - Tested: `server/test/fees.test.ts` and the owner's steps in a real browser.
+
+## Backup (2026-12-21)
+- ✅ Admin → **Backup** (`/app/settings/backup`, owner only): one JSON file with all data. Normal = last 90 days of attendance, alerts and audit log; a tick box takes all history. The dashboard reminds the owner after 7 days. Each download is in the audit log.
+- Not in the file: PINs (`secure/*`), passwords (Firebase Authentication), Vercel settings (`QR_SECRET` and the others).
+- ✅ Restore: `scripts/restore.ts` (see README). Compares first; adds only missing records unless `--overwrite`; never deletes.
+- ❌ Automatic daily backup: needs Firebase's paid plan (Blaze) or a storage service. Not decided.
+- Tested: `server/test/backup.test.ts` (7 tests, one fails when a new collection is not in the backup) and a real download put into a pretend database. Not yet tried against a real Firebase project.

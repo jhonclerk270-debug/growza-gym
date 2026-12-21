@@ -84,6 +84,12 @@ export function firestoreStore(cfg: FirestoreConfig): DocStore {
       const d = await call<{ document?: RawDoc }[]>('POST', `${base}:runQuery`, { structuredQuery: sq });
       return (d ?? []).filter(x => x.document).map(x => fromDoc<T>(x.document as RawDoc));
     },
+    async page<T>(collection: string, after: string, limit: number) {
+      const sq: Json = { from: [{ collectionId: collection }], orderBy: [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }], limit };
+      if (after) sq.startAt = { before: false, values: [{ referenceValue: docName(`${collection}/${after}`) }] };
+      const d = await call<{ document?: RawDoc }[]>('POST', `${base}:runQuery`, { structuredQuery: sq });
+      return (d ?? []).filter(x => x.document).map(x => fromDoc<T>(x.document as RawDoc));
+    },
     set: (path, data) => commitRaw([{ set: path, data }]),
     async create(path, data) {
       try { await commitRaw([{ set: path, data, ifMissing: true }]); return true; } catch (e) { if (clash(e)) return false; throw e; }

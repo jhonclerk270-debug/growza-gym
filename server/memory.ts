@@ -44,6 +44,9 @@ export function memoryStore(seed: Record<string, object> = {}): DocStore & { dum
       if (opts.limit) out = out.slice(0, opts.limit);
       return out;
     },
+    async page<T>(coll: string, after: string, limit: number): Promise<Doc<T>[]> {
+      return (await store.query<T>(coll)).filter(d => d.id > after).sort((a, b) => (a.id < b.id ? -1 : 1)).slice(0, limit);
+    },
     async set(path: string, data: object) { apply([{ set: path, data }]); },
     async create(path: string, data: object) { if (docs.has(path)) return false; apply([{ set: path, data }]); return true; },
     async del(path: string) { docs.delete(path); },

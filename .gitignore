@@ -7,3 +7,5 @@ node_modules
 .vercel
 !.env.example
 dist
+# backups hold members' private data
+gym-backup-*.json

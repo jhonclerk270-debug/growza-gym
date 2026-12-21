@@ -8,6 +8,7 @@ import type {
 import type { Lead, WebsiteContent } from './site.js';
 import type { AppRow, MemberLogin, MemberRequest, requestRejectSchema } from './portal.js';
 import type { leadSchema, leadUpdateSchema, websiteSchema } from './site.js';
+import type { BackupCollection, BackupNote } from './backup.js';
 import type { AuditEntry, Branch, DeskScreen, GymSettings, PaymentMethod, StaffView } from './types.js';
 
 /** A staff screen PIN as the owner sees it. */
@@ -79,6 +80,10 @@ export interface ApiMap {
   'staff.invite': [z.input<typeof staffInviteSchema>, { user: StaffView }];
   'staff.update': [z.input<typeof staffUpdateSchema> & { uid: string }, { user: StaffView }];
   'staff.resend': [{ uid: string }, { ok: true }];
+  /* the owner's backup file, read page by page */
+  'backup.info': [Record<string, never>, { last: BackupNote | null }];
+  'backup.page': [{ collection: BackupCollection; after?: string; full?: boolean }, { docs: [string, Record<string, unknown>][]; next: string }];
+  'backup.done': [{ docs: number; full: boolean }, { last: BackupNote }];
   'audit.list': [{ from?: string; to?: string; uid?: string; type?: string }, { entries: AuditEntry[] }];
 
   'staff.trainers': [Record<string, never>, { trainers: { uid: string; name: string; branchIds: string[] }[] }];
