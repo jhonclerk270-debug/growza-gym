@@ -12,7 +12,8 @@ export function liveDeps(): Deps {
   const password = process.env.SERVER_PASSWORD ?? '', sessionSecret = process.env.SESSION_SECRET ?? '';
   cached = {
     store: firestoreStore({ projectId, apiKey, email, password }),
-    identity: firebaseIdentity(apiKey),
+    // Vercel's own variable, never the request's Host header (a caller can forge that)
+    identity: firebaseIdentity(apiKey, env('VERCEL_PROJECT_PRODUCTION_URL')),
     sessionSecret,
     qrSecret: process.env.QR_SECRET ?? '',
     adminPin: env('ADMIN_PIN'),

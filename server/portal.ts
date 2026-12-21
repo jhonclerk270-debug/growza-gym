@@ -145,7 +145,7 @@ const PORTAL: { [A in PortalAction]: PDef<A> } = {
       if (await lockedFor(store, key, ctx.now)) return { ok: true };
       await countFailure(store, key, 10, ctx.now);
       const l = email.includes('@') ? await loginByEmail(store, email) : null;
-      if (l?.active) await ctx.deps.identity.sendReset(l.email);
+      if (l?.active) await ctx.deps.identity.sendReset(l.email, '/me');
       return { ok: true };
     }
   },
@@ -277,7 +277,7 @@ const PORTAL: { [A in PortalAction]: PDef<A> } = {
     }
   },
 
-  'portal.password': { async run(ctx) { const { login } = me(ctx); await ctx.deps.identity.sendReset(login.email); return { ok: true }; } }
+  'portal.password': { async run(ctx) { const { login } = me(ctx); await ctx.deps.identity.sendReset(login.email, '/me'); return { ok: true }; } }
 };
 
 const isPortalAction = (a: unknown): a is PortalAction => typeof a === 'string' && (PORTAL_ACTIONS as readonly string[]).includes(a);

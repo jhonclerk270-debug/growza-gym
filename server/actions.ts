@@ -108,7 +108,7 @@ const PHASE1 = {
       if (await lockedFor(store, key, ctx.now)) return { ok: true };
       await countFailure(store, key, 10, ctx.now); // at most 9 reset emails per 15 minutes per network
       const u = email.includes('@') ? await userByEmail(store, email) : null;
-      if (u && u.active) await ctx.deps.identity.sendReset(u.email);
+      if (u && u.active) await ctx.deps.identity.sendReset(u.email, '/app');
       return { ok: true };
     }
   },
@@ -124,7 +124,7 @@ const PHASE1 = {
     }
   },
 
-  'me.password': { async run(ctx, _i, me) { if (me.email) await ctx.deps.identity.sendReset(me.email); return { ok: true }; } },
+  'me.password': { async run(ctx, _i, me) { if (me.email) await ctx.deps.identity.sendReset(me.email, '/app'); return { ok: true }; } },
 
   'settings.save': {
     perm: 'settings.edit',
@@ -208,7 +208,7 @@ const PHASE1 = {
       if (made === 'exists') throw new AppError(409, 'staff.emailUsed', 'email');
       const user: StaffUser = { uid: made.uid, email: f.email, name: f.name, phone: f.phone, role: f.role, branchIds: f.branchIds, active: true, sv: 1, createdAt: ctx.now, updatedAt: ctx.now, invitedBy: me.uid };
       await store.set(`users/${user.uid}`, user);
-      await identity.sendReset(user.email);
+      await identity.sendReset(user.email, '/app');
       await audit(store, actorOf(me), { action: 'staff.create', targetType: 'user', targetId: user.uid, branchId: f.branchIds[0] ?? '', summary: `${user.name} (${user.role}) added`, at: ctx.now });
       return { user: staffView(user) };
     }
@@ -243,7 +243,7 @@ const PHASE1 = {
       if (!target) throw new AppError(404, 'error.notFound');
       if (target.uid !== me.uid && !canManageStaff(me, target)) throw new AppError(403, 'staff.noRights');
       if (!target.email) throw new AppError(400, 'error.forbidden'); // a PIN-only person has no email
-      await ctx.deps.identity.sendReset(target.email);
+      await ctx.deps.identity.sendReset(target.email, '/app');
       return { ok: true };
     }
   },

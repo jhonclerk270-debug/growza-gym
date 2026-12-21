@@ -9,13 +9,13 @@ export interface Identity {
   signIn(email: string, password: string): Promise<{ uid: string } | null>;
   /** New login. 'exists' when the email already has one. */
   createUser(email: string, password: string): Promise<{ uid: string } | 'exists'>;
-  /** Email a link to set a new password (also used as the staff invite). */
-  sendReset(email: string): Promise<void>;
+  /** Email a link to set a new password (also the invite). `next` = the page to sign in on, offered as a button once the password is set. */
+  sendReset(email: string, next?: '/me' | '/app'): Promise<void>;
 }
 
 export class IdentityError extends Error {}
 
-export function firebaseIdentity(apiKey: string): Identity {
+export function firebaseIdentity(apiKey: string, siteHost = ''): Identity {
   const url = (m: string) => `https://identitytoolkit.googleapis.com/v1/accounts:${m}?key=${encodeURIComponent(apiKey)}`;
   async function post(m: string, body: object): Promise<{ ok: boolean; status: number; data: { localId?: string; error?: { message?: string } } }> {
     if (!apiKey) throw new IdentityError('FIREBASE_WEB_API_KEY missing');
@@ -37,8 +37,15 @@ export function firebaseIdentity(apiKey: string): Identity {
       if (code(r.data) === 'EMAIL_EXISTS') return 'exists';
       throw new IdentityError(`signUp ${r.status} ${code(r.data)}`);
     },
-    async sendReset(email) {
-      const r = await post('sendOobCode', { requestType: 'PASSWORD_RESET', email });
+    async sendReset(email, next) {
+      const body = { requestType: 'PASSWORD_RESET', email };
+      const withLink = !!next && !!siteHost;
+      let r = await post('sendOobCode', withLink ? { ...body, continueUrl: `https://${siteHost}${next}` } : body);
+      // The site is not in Firebase's authorized domains: the email still goes out, only without the button.
+      if (!r.ok && withLink && /DOMAIN|CONTINUE_UR/.test(code(r.data))) {
+        console.warn('[identity] add', siteHost, 'to Firebase authorized domains');
+        r = await post('sendOobCode', body);
+      }
       // EMAIL_NOT_FOUND is ignored on purpose: callers never reveal whether an email exists.
       if (!r.ok && code(r.data) !== 'EMAIL_NOT_FOUND') throw new IdentityError(`sendOobCode ${r.status} ${code(r.data)}`);
     }

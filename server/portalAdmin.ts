@@ -52,7 +52,7 @@ export const PORTAL_ADMIN_OPS = {
       }
       // An older login of this member under another email stops working.
       for (const old of mine.filter(l => l.uid !== login.uid && l.active)) await store.set(`memberLogins/${old.uid}`, { ...old, active: false, sv: old.sv + 1 });
-      await identity.sendReset(email);
+      await identity.sendReset(email, '/me');
       await audit(store, actorOf(me), { action: 'member.appInvite', targetType: 'member', targetId: m.id, branchId: branchOf(m), summary: `${m.name}: member app invite sent to ${email}`, at: ctx.now });
       return { login };
     }
