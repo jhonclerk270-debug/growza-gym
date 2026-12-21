@@ -1,7 +1,7 @@
 /** Reading and writing gym data. Paths: settings/gym, branches/{id}, users/{uid}, auditLogs/{id}, limits/{key}. */
 import { createHash, randomBytes } from 'node:crypto';
 import { type AuditEntry, type Branch, defaultSettings, type GymSettings, type RegionKey, type StaffUser, type StaffView } from '../packages/shared/src/index.js';
-import type { DocStore } from './store.js';
+import type { DocStore, Write } from './store.js';
 
 export const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 export const newId = (n = 16) => randomBytes(n).toString('base64url').replace(/[-_]/g, '').slice(0, n).toLowerCase();
@@ -55,13 +55,22 @@ export function diff<T extends object>(before: T | null, after: T, fields: (keyo
   return out;
 }
 
-export async function audit(store: DocStore, actor: Actor, e: Omit<AuditEntry, 'id' | 'at' | 'uid' | 'name' | 'role'> & { at?: number }) {
+type AuditInput = Omit<AuditEntry, 'id' | 'at' | 'uid' | 'name' | 'role'> & { at?: number };
+/** The audit line as a write, to save it in the same commit as the change itself. */
+export function auditWrite(actor: Actor, e: AuditInput): Write {
   const at = e.at ?? Date.now();
   const id = `${at}_${newId(6)}`;
   const entry: AuditEntry = { id, at, uid: actor.uid, name: actor.name, role: actor.role, action: e.action, targetType: e.targetType, targetId: e.targetId, branchId: e.branchId, summary: e.summary.slice(0, 300) };
   if (e.changes && Object.keys(e.changes).length) entry.changes = e.changes;
-  await store.set(`auditLogs/${id}`, entry);
+  return { set: `auditLogs/${id}`, data: entry };
 }
+export const audit = (store: DocStore, actor: Actor, e: AuditInput) => store.commit([auditWrite(actor, e)]);
+
+/* ---------- money changed ---------- */
+
+/** Saved with every payment change; the dashboard rebuilds its numbers when the mark differs (all servers see it). */
+export const moneyMark = (): Write => ({ set: 'stats/money', data: { mark: newId(16) } });
+export const getMoneyMark = async (store: DocStore) => (await store.get<{ mark: string }>('stats/money'))?.data.mark ?? '';
 
 /* ---------- rate limits ---------- */
 

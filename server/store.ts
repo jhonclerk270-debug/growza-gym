@@ -5,8 +5,8 @@ export type Op = '==' | '>=' | '>' | '<' | '<=' | 'in' | 'array-contains';
 export type Where = [field: string, op: Op, value: unknown];
 export interface QueryOpts { where?: Where[]; orderBy?: [field: string, dir: 'asc' | 'desc']; limit?: number }
 export type Write = { set: string; data: object; ifMissing?: boolean } | { del: string };
-/** What a mutate callback returns: data null = write nothing. */
-export interface Change<T, R> { data: T | null; result?: R }
+/** What a mutate callback returns: data null = write nothing. `also` is saved together with data: all of it or none. */
+export interface Change<T, R> { data: T | null; result?: R; also?: Write[] }
 
 export interface DocStore {
   get<T>(path: string): Promise<Doc<T> | null>;

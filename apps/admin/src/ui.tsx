@@ -125,6 +125,19 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []) {
   return { data, error, setData, reload: () => setN(x => x + 1) };
 }
 
+/** Reads the data again when the person comes back to this tab or window (a fee may have been taken at the counter meanwhile). */
+export function useReloadOnReturn(reload: () => void) {
+  const fn = useRef(reload);
+  fn.current = reload;
+  useEffect(() => {
+    let last = Date.now();
+    const back = () => { if (document.visibilityState === 'visible' && Date.now() - last > 3000) { last = Date.now(); fn.current(); } };
+    window.addEventListener('focus', back);
+    document.addEventListener('visibilitychange', back);
+    return () => { window.removeEventListener('focus', back); document.removeEventListener('visibilitychange', back); };
+  }, []);
+}
+
 export function LoadError({ error, retry }: { error: unknown; retry(): void }) {
   const t = useT(), text = useErrorText()(error).text;
   return <div className="banner bad" role="alert">{text} <button type="button" className="btn ghost sm" onClick={retry}>{t('common.retry')}</button></div>;

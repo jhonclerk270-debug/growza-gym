@@ -4,6 +4,15 @@ import type { z } from 'zod';
 import { ApiError } from './api';
 import { useT } from './i18n';
 
+/** After the errors are on screen: scroll to the first one, so a long form never seems to do nothing. */
+function showFirstError() {
+  setTimeout(() => {
+    const bad = document.querySelector<HTMLElement>('dialog[open] .field.bad') ?? document.querySelector<HTMLElement>('.field.bad');
+    bad?.scrollIntoView({ block: 'center' });
+    bad?.querySelector<HTMLElement>('input, select, textarea, button')?.focus({ preventScroll: true });
+  }, 50);
+}
+
 export function useForm<T extends Record<string, unknown>>(initial: T) {
   const t = useT();
   const [form, setForm] = useState<T>(initial);
@@ -25,7 +34,7 @@ export function useForm<T extends Record<string, unknown>>(initial: T) {
       if (!next[f]) next[f] = t(i.message.startsWith('validation.') ? i.message : 'validation.invalid');
     }
     setErrors(next);
-    document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    showFirstError();
     return null;
   }
 
@@ -35,7 +44,7 @@ export function useForm<T extends Record<string, unknown>>(initial: T) {
     try { await fn(); return ''; } catch (e) {
       if (e instanceof ApiError) {
         const text = t(e.code, e.vars);
-        if (e.field && e.field in form) { setErrors(x => ({ ...x, [e.field as string]: text })); return ''; }
+        if (e.field && e.field in form) { setErrors(x => ({ ...x, [e.field as string]: text })); showFirstError(); return ''; }
         return text;
       }
       return t('common.error');

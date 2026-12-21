@@ -18,7 +18,7 @@ import { checkFreeze, freezeDaysLeft } from './freeze.js';
 import { branchOf, getMember, listPlans, memberId, planOf, rotatingCode } from './gym.js';
 import { AppError, clientIp, cookie, header, readCookie, readJson, type Req, type Res, send, sendError } from './http.js';
 import { IdentityError } from './identity.js';
-import { audit, clearFailures, countFailure, getSettings, lockedFor, MAIN_BRANCH } from './repo.js';
+import { audit, clearFailures, countFailure, getSettings, lockedFor, MAIN_BRANCH, moneyMark } from './repo.js';
 import { StoreConfigError, type DocStore } from './store.js';
 
 /* ---------- the member cookie ---------- */
@@ -205,6 +205,7 @@ const PORTAL: { [A in PortalAction]: PDef<A> } = {
         p = { id: memberId(12), memberId: member.id, name: member.name, amount: f.amount, method: f.method, plan: plan.name, months: classicMonths(plan), from: '', to: '', at: ctx.now, day, month: day.slice(0, 7), kind: 'membership', status: 'pending_verification', planId: plan.id, reference: f.reference, notes: f.note, receivedBy: '', receivedByName: 'Member app', branchId: member.branchId || MAIN_BRANCH };
       }
       if (!(await store.create(`payments/${p.id}`, p))) throw new AppError(409, 'common.error');
+      await store.commit([moneyMark()]);
       await audit(store, { uid: login.uid, name: `${member.name} (member app)`, role: 'system' }, { action: 'payment.submit', targetType: 'payment', targetId: p.id, branchId: p.branchId ?? MAIN_BRANCH, summary: `${member.name} says they paid ${p.amount} by ${p.method} (ref ${p.reference}); waiting for a check`, at: ctx.now });
       return { payment: portalPayment(p) };
     }
@@ -220,7 +221,7 @@ const PORTAL: { [A in PortalAction]: PDef<A> } = {
       await ctx.deps.store.mutate<Payment>(`payments/${id}`, p => {
         if (!p || p.memberId !== member.id || p.status !== 'pending_verification') return { data: null };
         ok = true;
-        return { data: { ...p, status: 'rejected', rejectReason: 'Taken back by the member', verifiedAt: ctx.now } };
+        return { data: { ...p, status: 'rejected', rejectReason: 'Taken back by the member', verifiedAt: ctx.now }, also: [moneyMark()] };
       });
       if (!ok) throw new AppError(404, 'error.notFound');
       return { ok: true };

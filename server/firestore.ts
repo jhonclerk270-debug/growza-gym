@@ -95,7 +95,7 @@ export function firestoreStore(cfg: FirestoreConfig): DocStore {
         const out = await fn(cur ? cur.data : null);
         if (!out.data) return out.result;
         try {
-          await commitRaw([cur ? { set: path, data: out.data as object, updateTime: cur.updateTime } : { set: path, data: out.data as object, ifMissing: true }]);
+          await commitRaw([cur ? { set: path, data: out.data as object, updateTime: cur.updateTime } : { set: path, data: out.data as object, ifMissing: true }, ...(out.also ?? [])]);
           return out.result;
         } catch (e) { if (clash(e)) continue; throw e; }
       }

@@ -7,7 +7,7 @@ import {
 import type { Def, Ctx } from './def.js';
 import { branchOf, duesRows, findByCard, forgetMembers, getMember, getMembers, listPlans, memberFor, planOf, rowOf } from './gym.js';
 import { AppError } from './http.js';
-import { getSettings, MAIN_BRANCH } from './repo.js';
+import { getMoneyMark, getSettings, MAIN_BRANCH } from './repo.js';
 import type { DocStore } from './store.js';
 
 const today = (s: GymSettings, now: number) => dayIn(s.timeZone, now);
@@ -119,7 +119,7 @@ async function dayStats(store: DocStore, days: string[], tz: string): Promise<Ma
   return have;
 }
 
-const dashCache = new WeakMap<DocStore, Map<string, { at: number; dash: Dashboard }>>();
+const dashCache = new WeakMap<DocStore, Map<string, { at: number; mark: string; dash: Dashboard }>>();
 
 async function buildDashboard(ctx: Ctx, me: StaffUser, branchWanted: string): Promise<Dashboard> {
   const { store } = ctx.deps;
@@ -129,7 +129,7 @@ async function buildDashboard(ctx: Ctx, me: StaffUser, branchWanted: string): Pr
   const thisMonth = day.slice(0, 7);
 
   const [members, todays] = await Promise.all([
-    getMembers(store, 5000),
+    getMembers(store),
     store.query<Checkin>('checkins', { where: [['day', '==', day]] }).then(l => l.map(d => d.data).filter(c => want(c.branchId || MAIN_BRANCH)))
   ]);
   const mine = members.filter(m => want(branchOf(m)));
@@ -372,10 +372,10 @@ export const GATE_OPS = {
       const key = `${me.uid}|${me.role}|${branch}`;
       let byStore = dashCache.get(ctx.deps.store);
       if (!byStore) { byStore = new Map(); dashCache.set(ctx.deps.store, byStore); }
-      const hit = byStore.get(key);
-      if (hit && ctx.now - hit.at < 60_000 && input.fresh !== true) return { dash: hit.dash };
+      const hit = byStore.get(key), mark = await getMoneyMark(ctx.deps.store);
+      if (hit && hit.mark === mark && ctx.now - hit.at < 60_000 && input.fresh !== true) return { dash: hit.dash };
       const dash = await buildDashboard(ctx, me, branch);
-      byStore.set(key, { at: ctx.now, dash });
+      byStore.set(key, { at: ctx.now, mark, dash });
       return { dash };
     }
   }

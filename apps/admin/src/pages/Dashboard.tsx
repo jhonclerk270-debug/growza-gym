@@ -7,7 +7,7 @@ import { useAuth, useSession } from '../auth';
 import { StatusPill, useFmt } from '../gym';
 import { useT } from '../i18n';
 import { useNavItems } from '../Layout';
-import { LoadError, Skeleton, useLoad } from '../ui';
+import { LoadError, Skeleton, useLoad, useReloadOnReturn } from '../ui';
 import { Bars, Columns, Heat, Pairs } from './Charts';
 import { Icon } from '../icons';
 
@@ -38,6 +38,7 @@ function Business() {
   const [branchId, setBranchId] = useState('');
   const [fresh, setFresh] = useState(0);
   const { data, error, reload } = useLoad(() => api('dash.summary', { branchId: branchId || undefined, fresh: fresh > 0 }).then(r => r.dash), [branchId, fresh]);
+  useReloadOnReturn(reload);
   const mine = branches.filter(b => b.active && (user.role === 'owner' || user.branchIds.length === 0 || user.branchIds.includes(b.id)));
   return (
     <>

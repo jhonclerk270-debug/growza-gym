@@ -361,4 +361,6 @@ export const p3ur: Record<keyof typeof p3en, string> = {
   'req.sent': "بھیج دیا۔ جم کا جواب یہیں آئے گا۔",
   'req.mine': "میری درخواستیں",
   'req.takeBackAsk': "یہ درخواست واپس لیں؟",
+  'pay.pressRecord': "جب تک “ادائیگی درج کریں” نہ دبائیں، فیس محفوظ نہیں ہوگی۔",
+  'pay.notRecorded': "بند کر دیا۔ فیس محفوظ نہیں ہوئی۔",
 };

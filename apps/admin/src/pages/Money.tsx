@@ -7,13 +7,16 @@ import { useAuth, useSession } from '../auth';
 import { downloadCsv, StatusPill, useFmt, useToday, useWhatsApp } from '../gym';
 import { useForm } from '../form';
 import { useT } from '../i18n';
-import { Chips, Empty, Field, LoadError, Modal, Skeleton, TextField, useErrorText, useLoad, useToast } from '../ui';
+import { Chips, Empty, Field, LoadError, Modal, Skeleton, TextField, useErrorText, useLoad, useReloadOnReturn, useToast } from '../ui';
 
 /* ---------- payments ---------- */
 export function PaymentsPage() {
   const t = useT(), fmt = useFmt(), today = useToday();
-  const [from, setFrom] = useState(`${today.slice(0, 8)}01`), [to, setTo] = useState(today);
+  // Empty = this month up to today, worked out each time: a page left open overnight still shows today's payments.
+  const [fromSet, setFrom] = useState(''), [toSet, setTo] = useState('');
+  const to = toSet || today, from = fromSet || `${to.slice(0, 8)}01`;
   const { data, error, reload } = useLoad(() => api('pay.list', { from, to }).then(r => r.payments), [from, to]);
+  useReloadOnReturn(reload);
   const done = useMemo(() => (data ?? []).filter(p => paymentStatus(p) === 'completed'), [data]);
   const total = done.reduce((a, p) => a + p.amount, 0);
   const byMethod = useMemo(() => {

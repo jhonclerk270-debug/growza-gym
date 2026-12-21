@@ -103,6 +103,8 @@ details summary { cursor: pointer; color: var(--muted); margin-block-start: 4px;
 .modal::backdrop { background: #000a; }
 .modal header { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 0 20px; }
 .modal .mbody { padding: 8px 20px 20px; }
+/* the save buttons of a long form stay in sight */
+.modal form > .row.end:last-child { position: sticky; inset-block-end: 0; z-index: 2; margin-inline: -20px; margin-block-end: -20px; padding: 12px 20px; background: var(--panel); border-block-start: 1px solid var(--line); }
 .modal footer { display: flex; justify-content: flex-end; gap: 8px; padding: 0 20px 20px; }
 
 /* auth pages */

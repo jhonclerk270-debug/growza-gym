@@ -361,4 +361,6 @@ export const p3hi: Record<keyof typeof p3en, string> = {
   'req.sent': "भेज दिया। जिम का जवाब यहीं आएगा।",
   'req.mine': "मेरे अनुरोध",
   'req.takeBackAsk': "यह अनुरोध वापस लें?",
+  'pay.pressRecord': "जब तक “भुगतान दर्ज करें” न दबाएँ, फ़ीस सेव नहीं होगी।",
+  'pay.notRecorded': "बंद किया। फ़ीस दर्ज नहीं हुई।",
 };

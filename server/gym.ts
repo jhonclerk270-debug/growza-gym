@@ -11,7 +11,7 @@ import {
 } from '../packages/shared/src/index.js';
 import { AppError } from './http.js';
 import { MAIN_BRANCH } from './repo.js';
-import type { DocStore } from './store.js';
+import type { DocStore, Write } from './store.js';
 
 /* ---------- ids ---------- */
 const ID_CHARS = 'abcdefghijkmnpqrstuvwxyz23456789';
@@ -78,12 +78,17 @@ export async function memberFor(store: DocStore, me: StaffUser, id: unknown): Pr
 }
 
 /** Read-modify-write of one member with retries; fn throws to stop. */
-export async function updateMember(store: DocStore, id: string, fn: (m: Member) => Member | Promise<Member>): Promise<Member> {
+export const updateMember = (store: DocStore, id: string, fn: (m: Member) => Member | Promise<Member>): Promise<Member> =>
+  updateMemberWith(store, id, async m => ({ member: await fn(m), also: [] }));
+
+/** The same, saving other documents (a payment, its invoice…) in one commit with the member: all of it or none. */
+export async function updateMemberWith(store: DocStore, id: string, fn: (m: Member) => Promise<{ member: Member; also: Write[] }>): Promise<Member> {
   let out: Member | null = null;
   await store.mutate<Member>(`members/${id}`, async cur => {
     if (!cur) throw new AppError(404, 'error.notFound');
-    out = await fn(cur);
-    return { data: out };
+    const r = await fn(cur);
+    out = r.member;
+    return { data: out, also: r.also };
   });
   forgetMembers(store);
   if (!out) throw new AppError(404, 'error.notFound');

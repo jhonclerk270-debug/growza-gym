@@ -362,4 +362,6 @@ export const p3en = {
   'req.sent': "Sent. The gym will answer here.",
   'req.mine': "My requests",
   'req.takeBackAsk': "Take back this request?",
+  'pay.pressRecord': "Not saved until you press “Record payment”.",
+  'pay.notRecorded': "Closed. The fee was NOT recorded.",
 } as const;

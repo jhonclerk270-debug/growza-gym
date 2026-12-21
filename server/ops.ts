@@ -16,10 +16,10 @@ import { REQUEST_OPS } from './requests.js';
 import { freezeMember } from './freeze.js';
 import {
   branchOf, duesRows, forgetMembers, getMembers, getPromo, getTemplates, hashOf, listPlans, memberFor, memberId, mirrorPlans, nextNumber, planOf, rowOf,
-  tokenOf, updateMember, view
+  tokenOf, updateMember, updateMemberWith, view
 } from './gym.js';
 import { AppError } from './http.js';
-import { audit, diff, getSettings, getUser, listBranches, MAIN_BRANCH } from './repo.js';
+import { audit, auditWrite, diff, getSettings, getUser, listBranches, MAIN_BRANCH, moneyMark } from './repo.js';
 import type { DocStore, Write } from './store.js';
 
 const MAX_MEMBERS = 3000;
@@ -67,6 +67,9 @@ async function closeAlerts(store: DocStore, memberIdStr: string, now: number) {
   if (open.length) await store.commit(open.map(a => ({ set: `alerts/${a.id}`, data: { ...a, paid: true, paidAt: now, seen: true } })));
 }
 
+/** Tells the dashboard that money changed. A payment that counts in an earlier month also drops that month's stored total. */
+const moneyWrites = (p: Payment, day: string): Write[] => [moneyMark(), ...(p.month < day.slice(0, 7) ? [{ del: `stats/m-${p.month}` }] : [])];
+
 /* ---------- selling a membership (new, renewal, plan change, approved member payment) ---------- */
 interface SaleSpec {
   kind: Extract<PaymentKind, 'membership' | 'upgrade'>;
@@ -89,43 +92,51 @@ async function recordSale(ctx: Ctx, me: StaffUser, s: GymSettings, m0: Member, s
   const { store } = ctx.deps, day = today(s, ctx.now);
   const b = bill(sum(spec.items.map(i => i.amount)), spec.discount, s);
   const paymentId = spec.existing?.id ?? memberId(12), invoiceId = memberId(12);
-  let paidHere = 0, toOld = 0, dueAfter = 0;
-  const member = await updateMember(store, m0.id, cur => {
+  const check = (owed: number) => { if (spec.amount > b.total + owed) throw new AppError(400, 'pay.tooMuch', 'amount', { max: b.total + owed }); };
+  check(m0.dueAmount ?? 0); // before an invoice number is used up
+  const number = `${s.invoicePrefix}${String(await nextNumber(store, 'invoice')).padStart(5, '0')}`;
+  let payment!: Payment, invoice!: Invoice;
+  // The member's new fee date, the payment, the invoice and the audit line are saved together: never a paid member without a payment.
+  const member = await updateMemberWith(store, m0.id, async cur => {
     const owed = cur.dueAmount ?? 0;
-    if (spec.amount > b.total + owed) throw new AppError(400, 'pay.tooMuch', 'amount', { max: b.total + owed });
-    paidHere = Math.min(spec.amount, b.total);
-    toOld = spec.amount - paidHere;
-    const oldLeft = owed - toOld;
-    dueAfter = oldLeft + (b.total - paidHere);
+    check(owed);
+    const paidHere = Math.min(spec.amount, b.total), toOld = spec.amount - paidHere;
+    const oldLeft = owed - toOld, dueAfter = oldLeft + (b.total - paidHere);
+    payment = {
+      ...(spec.existing ?? {}),
+      id: paymentId, memberId: cur.id, name: cur.name, amount: spec.amount, method: spec.method, plan: spec.plan.name, months: classicMonths(spec.plan),
+      from: spec.from, to: spec.to, at: spec.existing?.at ?? ctx.now, day: spec.existing?.day ?? day, month: (spec.existing?.day ?? day).slice(0, 7),
+      kind: spec.kind, status: 'completed', planId: spec.plan.id, reference: spec.reference, notes: spec.notes,
+      receivedBy: spec.existing?.receivedBy ?? me.uid, receivedByName: spec.existing?.receivedByName ?? me.name, branchId: branchOf(cur),
+      invoiceId, invoiceNo: number, dueAfter,
+      ...(spec.existing ? { verifiedBy: me.uid, verifiedAt: ctx.now } : {})
+    };
+    invoice = {
+      id: invoiceId, number, memberId: cur.id, memberName: cur.name, memberCode: cur.code ?? '', branchId: branchOf(cur), day, at: ctx.now,
+      items: spec.items, subtotal: b.subtotal, discount: b.discount, discountLabel: b.discount ? spec.discountLabel : '', taxPercent: s.taxPercent,
+      taxLabel: s.taxLabel, taxInclusive: s.taxInclusive, tax: b.tax, total: b.total, paid: paidHere, due: b.total - paidHere, paymentIds: [paymentId],
+      by: me.uid, byName: me.name
+    };
     return {
-      ...cur, dueDate: spec.to, planId: spec.plan.id, fee: cur.planId === spec.plan.id ? cur.fee : spec.plan.price, left: false, remindedAt: 0,
-      periodFrom: spec.from, dueAmount: dueAfter, dueSince: dueAfter > 0 ? (oldLeft > 0 && cur.dueSince ? cur.dueSince : day) : '', updatedAt: ctx.now
+      member: {
+        ...cur, dueDate: spec.to, planId: spec.plan.id, fee: cur.planId === spec.plan.id ? cur.fee : spec.plan.price, left: false, remindedAt: 0,
+        periodFrom: spec.from, dueAmount: dueAfter, dueSince: dueAfter > 0 ? (oldLeft > 0 && cur.dueSince ? cur.dueSince : day) : '', updatedAt: ctx.now
+      },
+      also: [
+        { set: `payments/${paymentId}`, data: payment }, { set: `invoices/${invoiceId}`, data: invoice },
+        ...await payOldInvoices(store, cur.id, toOld, paymentId, invoiceId), ...moneyWrites(payment, day),
+        auditWrite(actorOf(me), {
+          action: spec.existing ? 'payment.approve' : 'payment.create', targetType: 'payment', targetId: paymentId, branchId: branchOf(cur),
+          summary: `${cur.name}: ${spec.kind} ${spec.plan.name}, paid ${spec.amount} (${spec.method}) of ${b.total}, ${spec.from} → ${spec.to}${dueAfter ? `, still owes ${dueAfter}` : ''}`, at: ctx.now
+        })
+      ]
     };
   });
-  const number = `${s.invoicePrefix}${String(await nextNumber(store, 'invoice')).padStart(5, '0')}`;
-  const payment: Payment = {
-    ...(spec.existing ?? {}),
-    id: paymentId, memberId: member.id, name: member.name, amount: spec.amount, method: spec.method, plan: spec.plan.name, months: classicMonths(spec.plan),
-    from: spec.from, to: spec.to, at: spec.existing?.at ?? ctx.now, day: spec.existing?.day ?? day, month: (spec.existing?.day ?? day).slice(0, 7),
-    kind: spec.kind, status: 'completed', planId: spec.plan.id, reference: spec.reference, notes: spec.notes,
-    receivedBy: spec.existing?.receivedBy ?? me.uid, receivedByName: spec.existing?.receivedByName ?? me.name, branchId: branchOf(member),
-    invoiceId, invoiceNo: number, dueAfter,
-    ...(spec.existing ? { verifiedBy: me.uid, verifiedAt: ctx.now } : {})
-  };
-  const invoice: Invoice = {
-    id: invoiceId, number, memberId: member.id, memberName: member.name, memberCode: member.code ?? '', branchId: branchOf(member), day, at: ctx.now,
-    items: spec.items, subtotal: b.subtotal, discount: b.discount, discountLabel: b.discount ? spec.discountLabel : '', taxPercent: s.taxPercent,
-    taxLabel: s.taxLabel, taxInclusive: s.taxInclusive, tax: b.tax, total: b.total, paid: paidHere, due: b.total - paidHere, paymentIds: [paymentId],
-    by: me.uid, byName: me.name
-  };
-  const writes: Write[] = [{ set: `payments/${paymentId}`, data: payment }, { set: `invoices/${invoiceId}`, data: invoice }, ...await payOldInvoices(store, member.id, toOld, paymentId, invoiceId)];
-  await store.commit(writes);
-  if (spec.promo) await store.mutate<Promo>(`promos/${spec.promo.code}`, p => ({ data: p ? { ...p, uses: p.uses + 1 } : null }));
-  await closeAlerts(store, member.id, ctx.now);
-  await audit(store, actorOf(me), {
-    action: spec.existing ? 'payment.approve' : 'payment.create', targetType: 'payment', targetId: paymentId, branchId: branchOf(member),
-    summary: `${member.name}: ${spec.kind} ${spec.plan.name}, paid ${spec.amount} (${spec.method}) of ${b.total}, ${spec.from} → ${spec.to}${dueAfter ? `, still owes ${dueAfter}` : ''}`, at: ctx.now
-  });
+  // The money is saved. A problem in this tidying up must not look like a failed payment (staff would take the fee twice).
+  try {
+    if (spec.promo) await store.mutate<Promo>(`promos/${spec.promo.code}`, p => ({ data: p ? { ...p, uses: p.uses + 1 } : null }));
+    await closeAlerts(store, member.id, ctx.now);
+  } catch (e) { console.error('[after payment]', paymentId, e); }
   return { member: view(member), payment, invoice };
 }
 
@@ -144,22 +155,26 @@ function quote(m: Member, cur: Plan | null, next: Plan, s: GymSettings, day: str
 async function recordDues(ctx: Ctx, me: StaffUser, s: GymSettings, m0: Member, f: { method: string; amount: number; reference: string; notes: string }, existing?: Payment) {
   const { store } = ctx.deps, day = today(s, ctx.now);
   const paymentId = existing?.id ?? memberId(12);
-  let dueAfter = 0;
-  const member = await updateMember(store, m0.id, cur => {
+  let payment!: Payment;
+  const member = await updateMemberWith(store, m0.id, async cur => {
     const owed = cur.dueAmount ?? 0;
     if (f.amount > owed) throw new AppError(400, 'pay.tooMuch', 'amount', { max: owed });
-    dueAfter = owed - f.amount;
-    return { ...cur, dueAmount: dueAfter, dueSince: dueAfter > 0 ? cur.dueSince ?? day : '', updatedAt: ctx.now };
+    const dueAfter = owed - f.amount;
+    payment = {
+      ...(existing ?? {}),
+      id: paymentId, memberId: cur.id, name: cur.name, amount: f.amount, method: f.method, plan: '', months: 0, from: '', to: '',
+      at: existing?.at ?? ctx.now, day: existing?.day ?? day, month: (existing?.day ?? day).slice(0, 7), kind: 'dues', status: 'completed',
+      reference: f.reference, notes: f.notes, receivedBy: existing?.receivedBy ?? me.uid, receivedByName: existing?.receivedByName ?? me.name,
+      branchId: branchOf(cur), dueAfter, ...(existing ? { verifiedBy: me.uid, verifiedAt: ctx.now } : {})
+    };
+    return {
+      member: { ...cur, dueAmount: dueAfter, dueSince: dueAfter > 0 ? cur.dueSince ?? day : '', updatedAt: ctx.now },
+      also: [
+        { set: `payments/${paymentId}`, data: payment }, ...await payOldInvoices(store, cur.id, f.amount, paymentId), ...moneyWrites(payment, day),
+        auditWrite(actorOf(me), { action: existing ? 'payment.approve' : 'payment.create', targetType: 'payment', targetId: paymentId, branchId: branchOf(cur), summary: `${cur.name}: dues ${f.amount} (${f.method}), still owes ${dueAfter}`, at: ctx.now })
+      ]
+    };
   });
-  const payment: Payment = {
-    ...(existing ?? {}),
-    id: paymentId, memberId: member.id, name: member.name, amount: f.amount, method: f.method, plan: '', months: 0, from: '', to: '',
-    at: existing?.at ?? ctx.now, day: existing?.day ?? day, month: (existing?.day ?? day).slice(0, 7), kind: 'dues', status: 'completed',
-    reference: f.reference, notes: f.notes, receivedBy: existing?.receivedBy ?? me.uid, receivedByName: existing?.receivedByName ?? me.name,
-    branchId: branchOf(member), dueAfter, ...(existing ? { verifiedBy: me.uid, verifiedAt: ctx.now } : {})
-  };
-  await store.commit([{ set: `payments/${paymentId}`, data: payment }, ...await payOldInvoices(store, member.id, f.amount, paymentId)]);
-  await audit(store, actorOf(me), { action: existing ? 'payment.approve' : 'payment.create', targetType: 'payment', targetId: paymentId, branchId: branchOf(member), summary: `${member.name}: dues ${f.amount} (${f.method}), still owes ${dueAfter}`, at: ctx.now });
   return { member: view(member), payment };
 }
 
@@ -558,8 +573,7 @@ const MEMBER_OPS = {
         id: memberId(12), memberId: m.id, name: m.name, amount: -f.amount, method: f.method, plan: '', months: 0, from: '', to: '', at: ctx.now, day, month: day.slice(0, 7),
         kind: 'refund', status: 'completed', notes: f.reason, receivedBy: me.uid, receivedByName: me.name, branchId: branchOf(m), refundOf: f.paymentId, dueAfter: m.dueAmount ?? 0
       };
-      await store.set(`payments/${payment.id}`, payment);
-      await audit(store, actorOf(me), { action: 'payment.refund', targetType: 'payment', targetId: payment.id, branchId: branchOf(m), summary: `${m.name}: refund ${f.amount} (${f.method}) — ${f.reason}`, at: ctx.now });
+      await store.commit([{ set: `payments/${payment.id}`, data: payment }, moneyMark(), auditWrite(actorOf(me), { action: 'payment.refund', targetType: 'payment', targetId: payment.id, branchId: branchOf(m), summary: `${m.name}: refund ${f.amount} (${f.method}) — ${f.reason}`, at: ctx.now })]);
       return { member: view(m), payment };
     }
   },
@@ -623,7 +637,7 @@ const MEMBER_OPS = {
       const p = (await store.get<Payment>(`payments/${f.paymentId}`))?.data;
       if (!p || p.status !== 'pending_verification' || !paymentInScope(me, p)) throw new AppError(404, 'error.notFound');
       const next: Payment = { ...p, status: 'rejected', rejectReason: f.reason, verifiedBy: me.uid, verifiedAt: ctx.now };
-      await store.set(`payments/${p.id}`, next);
+      await store.commit([{ set: `payments/${p.id}`, data: next }, moneyMark()]);
       await audit(store, actorOf(me), { action: 'payment.reject', targetType: 'payment', targetId: p.id, branchId: p.branchId ?? MAIN_BRANCH, summary: `${p.name}: payment ${p.amount} (${p.method}) rejected — ${f.reason}`, at: ctx.now });
       return { payment: next };
     }

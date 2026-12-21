@@ -50,7 +50,7 @@ export function memoryStore(seed: Record<string, object> = {}): DocStore & { dum
     async mutate<T, R>(path: string, fn: (cur: T | null) => Change<T, R> | Promise<Change<T, R>>) {
       const cur = docs.get(path);
       const out = await fn(cur ? clone(cur.data) as T : null);
-      if (out.data) apply([{ set: path, data: out.data as object }]);
+      if (out.data) apply([{ set: path, data: out.data as object }, ...(out.also ?? [])]);
       return out.result;
     },
     async commit(writes: Write[]) { apply(writes); },

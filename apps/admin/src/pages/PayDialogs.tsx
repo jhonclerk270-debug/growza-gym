@@ -8,7 +8,7 @@ import { api } from '../api';
 import { useForm } from '../form';
 import { useFmt, useGym, useToday, useWhatsApp } from '../gym';
 import { useT } from '../i18n';
-import { Chips, Field, Modal, TextField, useErrorText } from '../ui';
+import { Chips, Field, Modal, TextField, useErrorText, useToast } from '../ui';
 
 type Done = { member: MemberView; payment: Payment; invoice?: Invoice };
 
@@ -71,6 +71,9 @@ export function SaleDialog({ member, templates, onClose, onDone }: { member: Mem
     admission: isNew && (startPlan?.admissionFee ?? 0) > 0, discount: '0', promoCode: '', method: (fmt.methods[0] ?? 'cash') as PaymentMethod,
     amount: '', reference: '', notes: ''
   });
+  const toast = useToast();
+  // Closing without recording says so: the fee is NOT taken yet.
+  const leave = () => { toast(t('pay.notRecorded'), 'bad'); onClose(); };
   const [promo, setPromo] = useState<{ code: string; off: number } | null>(null), [promoErr, setPromoErr] = useState('');
   const [err, setErr] = useState(''), [done, setDone] = useState<Done | null>(null);
   const plan = plans.find(p => p.id === f.form.planId);
@@ -99,7 +102,7 @@ export function SaleDialog({ member, templates, onClose, onDone }: { member: Mem
   if (done) return <Modal title={t('pay.titleSale')} onClose={onClose}><PaidView done={done} templates={templates} onClose={onClose} /></Modal>;
   const tf = { form: f.form, set: f.set, errors: f.errors };
   return (
-    <Modal title={`${t('pay.titleSale')} · ${member.name}`} onClose={onClose}>
+    <Modal title={`${t('pay.titleSale')} · ${member.name}`} onClose={leave}>
       <form noValidate onSubmit={e => void save(e)}>
         <Field label={t('pay.plan')} error={f.errors.planId}>
           {() => <Chips label={t('pay.plan')} value={[f.form.planId]} onChange={v => { f.set('planId', v[0] ?? ''); f.set('amount', ''); setPromo(null); }} options={plans.map(p => ({ value: p.id, label: `${p.name} · ${fmt.money(p.price)}` }))} />}
@@ -135,7 +138,8 @@ export function SaleDialog({ member, templates, onClose, onDone }: { member: Mem
         ]} />
         {err && <p className="banner bad" role="alert">{err}</p>}
         <div className="row end">
-          <button type="button" className="btn ghost" onClick={onClose}>{t('common.cancel')}</button>
+          <small className="muted grow">{t('pay.pressRecord')}</small>
+          <button type="button" className="btn ghost" onClick={leave}>{t('common.cancel')}</button>
           <button className="btn primary" disabled={f.busy || !plan}>{f.busy ? t('common.saving') : `${t('pay.record')} · ${fmt.money(amount)}`}</button>
         </div>
       </form>

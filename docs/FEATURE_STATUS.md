@@ -229,3 +229,9 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - ✅ Admin only: **Who has the app** (using it / invited, not opened / no app), search, invite or send the link again.
 - Fixed: the counter's member profile showed the Member app card, whose buttons the counter may not use. It is hidden there now.
 - Tested: `server/test/requests.test.ts` (6 tests) and the whole flow in a real browser (member, owner, counter).
+
+## Fees: "Take fee" did not show in the admin (2026-12-21)
+- Most likely cause of the owner's report: the **Record payment** button was below the screen (laptop and phone), so the form was closed without saving. Save buttons of long forms now stay in sight, the form says "Not saved until you press Record payment", closing it says the fee was NOT recorded, and an error scrolls into view.
+- Real bug fixed: the member's new fee date was saved before the payment, so a failure in between left a paid member without a payment. Member, payment, invoice, audit line are now one commit (`updateMemberWith`, `Change.also`). Same for dues, refunds and approvals.
+- Dashboard: any money change is seen at once (`stats/money.mark`), not after up to 60 s. A member payment approved in a later month is added to its own month. Payments and Dashboard reload when you come back to the tab; Payments left open overnight includes today.
+- Tested: `server/test/fees.test.ts` and the owner's steps in a real browser.

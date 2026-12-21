@@ -123,3 +123,6 @@ Every query (Phase 2 included) filters on one field only, so Firestore's automat
 
 ### Member app requests (2026-12-21)
 - New `memberRequests/{id}`: `{ id, memberId, name, code, branchId, kind: freeze | profile, status: pending | approved | rejected | withdrawn, at, note, from, days, changes, before, reason, decidedAt, decidedByName }`. Server-only. Nothing renamed or removed.
+
+### Money mark (2026-12-21)
+- New `stats/money` `{ mark }`: changes with every payment; the dashboard rebuilds when it differs. Nothing renamed or removed.
