@@ -120,3 +120,6 @@ Every query (Phase 2 included) filters on one field only, so Firestore's automat
 - `secure/desks` `{ list: [{ uid, pin, v, at }] }`: each counter person's 6-digit PIN (unique), `v` raised on every new PIN. Server-only; the owner reads it through `desk.pins`.
 - `users/{uid}` may now have `email: ''` for a PIN-only counter person (uid `desk…`, role `receptionist`). Nothing renamed or removed.
 - Cookie `gym_desk_reception` (signed, separate from the admin's `gym_staff`): `{ uid, sv, pv, screen, start, iat }`.
+
+### Member app requests (2026-12-21)
+- New `memberRequests/{id}`: `{ id, memberId, name, code, branchId, kind: freeze | profile, status: pending | approved | rejected | withdrawn, at, note, from, days, changes, before, reason, decidedAt, decidedByName }`. Server-only. Nothing renamed or removed.

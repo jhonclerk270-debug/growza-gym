@@ -40,7 +40,8 @@ export const DESK_ACTIONS: ReadonlySet<Action> = new Set<Action>([
   'plans.list', 'promos.check',
   'pay.sale', 'pay.upgradeQuote', 'pay.upgrade', 'pay.dues', 'pay.duesList', 'receipt.get',
   'checkin.scan', 'checkin.find', 'checkin.enter', 'checkin.day', 'checkin.checkout', 'checkin.range', 'alerts.list', 'alerts.since', 'alerts.seen',
-  'leads.list', 'leads.update', 'leads.delete'
+  'leads.list', 'leads.update', 'leads.delete',
+  'requests.list', 'requests.count', 'requests.approve', 'requests.reject'
 ]);
 
 const getDesks = async (store: DocStore): Promise<DeskEntry[]> => (await store.get<DesksDoc>('secure/desks'))?.data.list ?? [];

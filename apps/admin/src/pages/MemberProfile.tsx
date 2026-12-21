@@ -130,7 +130,7 @@ export function MemberProfilePage() {
         </section>
       )}
 
-      {tab === 'overview' && <MemberApp member={m} canEdit={canEdit} />}
+      {tab === 'overview' && !auth.desk && <MemberApp member={m} canEdit={canEdit} />}
       {tab === 'payments' && <PaymentsTab payments={data.payments} canRefund={auth.can('payments.refund')} onRefund={() => setDialog('refund')} />}
       {tab === 'attendance' && <Attendance recent={m.recent ?? []} today={today} />}
       {tab === 'freezes' && (

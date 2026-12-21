@@ -17,6 +17,7 @@ export const NAV: NavItem[] = [
   { to: '/members', key: 'nav.members', icon: 'members', group: 'people', perm: 'members.view' },
   { to: '/attendance', key: 'nav.attendance', icon: 'calendar', group: 'people', perm: 'checkin.use' },
   { to: '/leads', key: 'nav.leads', icon: 'inbox', group: 'people', perm: 'leads.manage' },
+  { to: '/requests', key: 'nav.requests', icon: 'phone', group: 'people', perm: 'members.edit' },
   { to: '/payments', key: 'nav.payments', icon: 'wallet', group: 'money', perm: 'reports.view' },
   { to: '/dues', key: 'nav.dues', icon: 'clock', group: 'money', perm: 'payments.record' },
   { to: '/verify', key: 'nav.verify', icon: 'check', group: 'money', perm: 'payments.verify' },
@@ -38,12 +39,29 @@ const LS_CLOSED = 'gym.nav.closed';
 const isHere = (to: string, path: string) => (to === '/' ? path === '/' : path.startsWith(to));
 
 /** Pages a staff screen may show (its person's role narrows this further). The rest stays in the owner's admin. */
-const DESK_PAGES = new Set(['/', '/members', '/attendance', '/dues', '/alerts', '/leads']);
+const DESK_PAGES = new Set(['/', '/members', '/attendance', '/dues', '/alerts', '/leads', '/requests']);
 
 /** The menu this person sees here: their role's pages, and on a staff screen only the screen pages. */
 export function useNavItems(): NavItem[] {
   const auth = useAuth();
   return NAV.filter(n => (!n.perm || auth.can(n.perm)) && (!auth.desk || DESK_PAGES.has(n.to)));
+}
+
+/** Fired by the Requests page after an answer, so the menu number follows. */
+export const REQUESTS_CHANGED = 'gym:requests';
+/** Member app requests waiting for an answer: read at start, every 5 minutes while visible, and after each answer. */
+function useWaitingRequests(on: boolean) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!on) return;
+    let live = true;
+    const get = () => { if (document.visibilityState === 'visible') void api('requests.count').then(r => { if (live) setN(r.n); }, () => undefined); };
+    get();
+    const timer = window.setInterval(get, 300_000);
+    window.addEventListener(REQUESTS_CHANGED, get);
+    return () => { live = false; window.clearInterval(timer); window.removeEventListener(REQUESTS_CHANGED, get); };
+  }, [on]);
+  return n;
 }
 
 export function Layout() {
@@ -52,6 +70,7 @@ export function Layout() {
   const loc = useLocation();
   useEffect(() => setOpen(false), [loc.pathname]);
   const items = useNavItems();
+  const waiting = useWaitingRequests(auth.can('members.edit'));
   const title = t((items.find(n => isHere(n.to, loc.pathname)) ?? NAV[0]!).key);
   // Closed sections are remembered on this device; the section of the open page always shows.
   const [closed, setClosed] = useState<NavGroup[]>(() => { try { return JSON.parse(localStorage.getItem(LS_CLOSED) ?? '["setup","team"]') as NavGroup[]; } catch { return ['setup', 'team']; } });
@@ -78,7 +97,7 @@ export function Layout() {
             const list = items.filter(n => n.group === g.id);
             if (!list.length && !(g.id === 'team' && showClassic)) return null;
             const links = <>
-              {list.map(n => <NavLink key={n.to} to={n.to} end={n.to === '/'}><Icon name={n.icon} /><span>{t(n.key)}</span></NavLink>)}
+              {list.map(n => <NavLink key={n.to} to={n.to} end={n.to === '/'}><Icon name={n.icon} /><span>{t(n.key)}</span>{n.to === '/requests' && waiting > 0 && <b className="navcount">{waiting}</b>}</NavLink>)}
               {g.id === 'team' && showClassic && <a href="/admin" className="classic"><Icon name="out" /><span>{t('nav.classic')}</span></a>}
             </>;
             if (!g.key || auth.desk) return <div key={g.id} className="navgroup">{links}</div>;

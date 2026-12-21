@@ -11,10 +11,11 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import {
   API_HEADER, type GymSettings, type Language, LANGUAGES, loginSchema, type Member, type MemberLogin, memberStatus, type Payment,
   type PortalAction, PORTAL_ACTIONS, type PortalMember, type PortalPayment, portalPaySchema, type PortalMap, ROTATE_SECONDS,
-  classicMonths, dayIn, paymentKind, paymentStatus
+  classicMonths, dayIn, type MemberRequest, paymentKind, paymentStatus, portalFreezeSchema, portalProfileSchema, type PortalRequest, REQUEST_FIELDS, toE164
 } from '../packages/shared/src/index.js';
 import { parse, type Deps } from './def.js';
-import { getMember, listPlans, memberId, planOf, rotatingCode } from './gym.js';
+import { checkFreeze, freezeDaysLeft } from './freeze.js';
+import { branchOf, getMember, listPlans, memberId, planOf, rotatingCode } from './gym.js';
 import { AppError, clientIp, cookie, header, readCookie, readJson, type Req, type Res, send, sendError } from './http.js';
 import { IdentityError } from './identity.js';
 import { audit, clearFailures, countFailure, getSettings, lockedFor, MAIN_BRANCH } from './repo.js';
@@ -57,7 +58,8 @@ function portalMember(m: Member, s: GymSettings, planName: string, day: string):
   return {
     id: m.id, name: m.name, code: m.code ?? '', phone: m.phone ?? '', email: m.email ?? '', planId: m.planId, planName, fee: m.fee,
     joined: m.joined, dueDate: m.dueDate, dueAmount: m.dueAmount ?? 0, key: st.key, days: st.days, freeze: m.freeze ?? null,
-    visits: m.visits ?? 0, lastIn: m.lastIn ?? 0, recent: (m.recent ?? []).slice(-62)
+    visits: m.visits ?? 0, lastIn: m.lastIn ?? 0, recent: (m.recent ?? []).slice(-62),
+    address: m.address ?? '', emergencyName: m.emergencyName ?? '', emergencyPhone: m.emergencyPhone ?? '', freezeLeft: freezeDaysLeft(m, s)
   };
 }
 const portalPayment = (p: Payment): PortalPayment => ({
@@ -67,6 +69,26 @@ const portalPayment = (p: Payment): PortalPayment => ({
 /** Money methods a member can use from their phone: the gym's own list, without cash. */
 export const phoneMethods = (s: GymSettings) => s.paymentMethods.filter(m => m !== 'cash');
 const MAX_PENDING = 3;
+
+/* ---------- requests (Phase 3C) ---------- */
+const requestsOf = async (store: DocStore, id: string) =>
+  (await store.query<MemberRequest>('memberRequests', { where: [['memberId', '==', id]] })).map(d => d.data).sort((a, b) => b.at - a.at);
+const portalRequest = (r: MemberRequest): PortalRequest => ({ id: r.id, kind: r.kind, status: r.status, at: r.at, from: r.from, days: r.days, changes: r.changes, reason: r.reason });
+
+/** Saves a request: one waiting request of each kind, and at most 10 in 15 minutes. */
+async function ask(ctx: PCtx, member: Member, r: Pick<MemberRequest, 'kind'> & Partial<MemberRequest>) {
+  const { store } = ctx.deps, key = `mrequest|${member.id}`;
+  const wait = await lockedFor(store, key, ctx.now);
+  if (wait) throw new AppError(429, 'auth.locked', undefined, { minutes: wait });
+  if ((await requestsOf(store, member.id)).some(x => x.kind === r.kind && x.status === 'pending')) throw new AppError(400, 'req.alreadyWaiting');
+  await countFailure(store, key, 10, ctx.now);
+  const full: MemberRequest = {
+    id: memberId(12), memberId: member.id, name: member.name, code: member.code ?? '', branchId: branchOf(member), status: 'pending', at: ctx.now,
+    note: '', from: '', days: 0, changes: {}, before: {}, reason: '', decidedAt: 0, decidedByName: '', ...r
+  };
+  if (!(await store.create(`memberRequests/${full.id}`, full))) throw new AppError(409, 'common.error');
+  return { request: portalRequest(full) };
+}
 
 /* ---------- actions ---------- */
 interface PCtx { deps: Deps; ip: string; now: number; login: MemberLogin | null; member: Member | null; signIn(l: MemberLogin | null): void }
@@ -132,9 +154,10 @@ const PORTAL: { [A in PortalAction]: PDef<A> } = {
     async run(ctx) {
       const { login, member } = me(ctx);
       const { store } = ctx.deps;
-      const [s, plans, pays] = await Promise.all([
+      const [s, plans, pays, requests] = await Promise.all([
         getSettings(store), listPlans(store),
-        store.query<Payment>('payments', { where: [['memberId', '==', member.id]] }).then(l => l.map(d => d.data))
+        store.query<Payment>('payments', { where: [['memberId', '==', member.id]] }).then(l => l.map(d => d.data)),
+        requestsOf(store, member.id)
       ]);
       const day = dayIn(s.timeZone, ctx.now);
       return {
@@ -142,6 +165,7 @@ const PORTAL: { [A in PortalAction]: PDef<A> } = {
         settings: s,
         plans: plans.filter(p => p.active && (p.visibleOnWebsite || p.id === member.planId)),
         payments: pays.filter(p => p.amount > 0).sort((a, b) => b.at - a.at).slice(0, 30).map(portalPayment),
+        requests: requests.filter(r => r.status !== 'withdrawn').slice(0, 10).map(portalRequest),
         language: login.language ?? '', theme: login.theme ?? ''
       };
     }
@@ -197,6 +221,45 @@ const PORTAL: { [A in PortalAction]: PDef<A> } = {
         if (!p || p.memberId !== member.id || p.status !== 'pending_verification') return { data: null };
         ok = true;
         return { data: { ...p, status: 'rejected', rejectReason: 'Taken back by the member', verifiedAt: ctx.now } };
+      });
+      if (!ok) throw new AppError(404, 'error.notFound');
+      return { ok: true };
+    }
+  },
+
+  /** Asks for a freeze; the same rules as at the desk, so staff only get requests they can approve. */
+  'portal.askFreeze': {
+    async run(ctx, input) {
+      const { member } = me(ctx);
+      const f = parse(portalFreezeSchema, input);
+      const s = await getSettings(ctx.deps.store);
+      checkFreeze(member, s, dayIn(s.timeZone, ctx.now), f.from, f.days);
+      return ask(ctx, member, { kind: 'freeze', from: f.from, days: f.days, note: f.note });
+    }
+  },
+
+  'portal.askProfile': {
+    async run(ctx, input) {
+      const { member } = me(ctx);
+      const f = parse(portalProfileSchema, input);
+      const s = await getSettings(ctx.deps.store);
+      if (f.phone !== (member.phone ?? '') && !toE164(f.phone, s.phoneCode)) throw new AppError(400, 'validation.phone', 'phone');
+      const changes: MemberRequest['changes'] = {}, before: MemberRequest['before'] = {};
+      for (const k of REQUEST_FIELDS) if (f[k] !== (member[k] ?? '')) { changes[k] = f[k]; before[k] = member[k] ?? ''; }
+      if (!Object.keys(changes).length) throw new AppError(400, 'req.noChange');
+      return ask(ctx, member, { kind: 'profile', changes, before });
+    }
+  },
+
+  'portal.cancelRequest': {
+    async run(ctx, input) {
+      const { member } = me(ctx);
+      const id = String(input.id ?? '');
+      if (!/^[a-z0-9]{12}$/.test(id)) throw new AppError(404, 'error.notFound');
+      let ok = false;
+      await ctx.deps.store.mutate<MemberRequest>(`memberRequests/${id}`, r => {
+        ok = !!r && r.memberId === member.id && r.status === 'pending';
+        return { data: ok && r ? { ...r, status: 'withdrawn', decidedAt: ctx.now } : null };
       });
       if (!ok) throw new AppError(404, 'error.notFound');
       return { ok: true };

@@ -58,6 +58,8 @@ describe('counter screen', () => {
 
     // counter work is allowed
     expect((await call('members.list', {}, ck, D)).status).toBe(200);
+    expect((await call('requests.list', {}, ck, D)).status).toBe(200);
+    expect((await call('members.apps', {}, ck, D)).status).toBe(403); // app logins stay with the owner
     expect((await call('pay.duesList', {}, ck, D)).status).toBe(200);
     expect((await call('leads.list', {}, ck, D)).status).toBe(200);
     expect((await call('alerts.list', {}, ck, D)).status).toBe(200); // security alerts are on the counter too

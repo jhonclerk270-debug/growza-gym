@@ -447,3 +447,11 @@ fieldset.sub { border: 1px solid var(--line); border-radius: 10px; padding: 14px
 .pdl div { display: flex; justify-content: space-between; gap: 12px; border-block-end: 1px dashed var(--line); padding-block-end: 6px; }
 .pdl dt { color: var(--muted); } .pdl dd { margin: 0; text-align: end; overflow-wrap: anywhere; }
 .pfacts { grid-template-columns: 1fr 1fr; gap: 14px; }
+
+/* ---------- Phase 3C: member app requests ---------- */
+.navcount { margin-inline-start: auto; min-inline-size: 22px; padding: 1px 7px; border-radius: 999px; background: var(--accent); color: var(--accent-ink, #111); font-size: .78rem; text-align: center; }
+.reqchanges { display: grid; gap: 4px; margin: 6px 0 0; }
+.reqchanges div { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.reqchanges dt { color: var(--muted); }
+.reqchanges dd { margin: 0; overflow-wrap: anywhere; }
+.reqchanges del { color: var(--muted); }

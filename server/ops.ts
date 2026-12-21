@@ -12,6 +12,8 @@ import { SCREEN_OPS } from './screen.js';
 import { DESK_OPS } from './desk.js';
 import { WEB_OPS } from './web.js';
 import { PORTAL_ADMIN_OPS } from './portalAdmin.js';
+import { REQUEST_OPS } from './requests.js';
+import { freezeMember } from './freeze.js';
 import {
   branchOf, duesRows, forgetMembers, getMembers, getPromo, getTemplates, hashOf, listPlans, memberFor, memberId, mirrorPlans, nextNumber, planOf, rowOf,
   tokenOf, updateMember, view
@@ -284,28 +286,7 @@ const MEMBER_OPS = {
   /** Freeze: the member is stopped at the gate during the freeze and the fee date moves forward by the same days. */
   'members.freeze': {
     perm: 'members.edit',
-    async run(ctx, input, me) {
-      const { store } = ctx.deps;
-      const f = parse(freezeSchema, input);
-      const s = await getSettings(store), day = today(s, ctx.now);
-      const m = await memberFor(store, me, f.memberId);
-      if (f.from < day || f.from > addDays(day, 60)) throw new AppError(400, 'validation.date', 'from');
-      const next = await updateMember(store, m.id, cur => {
-        const st = memberStatus(cur, s, day).key;
-        if (st === 'left' || st === 'expired') throw new AppError(400, 'members.cannotFreeze');
-        if (cur.freeze && cur.freeze.to > day) throw new AppError(400, 'members.alreadyFrozen');
-        const used = sum((cur.freezeHistory ?? []).filter(h => !cur.periodFrom || h.from >= cur.periodFrom).map(h => h.days));
-        const left = s.maxFreezeDays - used;
-        if (f.days > left) throw new AppError(400, 'members.freezeLimit', 'days', { days: Math.max(0, left) });
-        const to = addDays(f.from, f.days);
-        return {
-          ...cur, freeze: { from: f.from, to }, dueDate: isDay(cur.dueDate) ? addDays(cur.dueDate, f.days) : cur.dueDate,
-          freezeHistory: [...(cur.freezeHistory ?? []), { from: f.from, to, days: f.days, reason: f.reason, by: me.uid, at: ctx.now }], updatedAt: ctx.now
-        };
-      });
-      await audit(store, actorOf(me), { action: 'member.freeze', targetType: 'member', targetId: m.id, branchId: branchOf(m), summary: `${m.name} frozen ${f.days} days from ${f.from}; fee date ${m.dueDate} → ${next.dueDate}`, at: ctx.now });
-      return { member: view(next) };
-    }
+    async run(ctx, input, me) { return { member: view(await freezeMember(ctx, me, parse(freezeSchema, input))) }; }
   },
 
   /** Ends a freeze early (or cancels one that has not started); unused days come off the fee date again. */
@@ -666,5 +647,5 @@ const MEMBER_OPS = {
   }
 } satisfies Partial<Record<Action, Def>>;
 
-export const OPS = { ...MEMBER_OPS, ...GATE_OPS, ...SCREEN_OPS, ...WEB_OPS, ...DESK_OPS, ...PORTAL_ADMIN_OPS } satisfies Record<Exclude<Action, Phase1Action>, Def>;
+export const OPS = { ...MEMBER_OPS, ...GATE_OPS, ...SCREEN_OPS, ...WEB_OPS, ...DESK_OPS, ...PORTAL_ADMIN_OPS, ...REQUEST_OPS } satisfies Record<Exclude<Action, Phase1Action>, Def>;
 type Phase1Action = 'auth.status' | 'auth.setup' | 'auth.login' | 'auth.logout' | 'auth.forgot' | 'me.update' | 'me.password' | 'settings.save' | 'branches.list' | 'branches.save' | 'branches.setActive' | 'staff.list' | 'staff.invite' | 'staff.update' | 'staff.resend' | 'audit.list';

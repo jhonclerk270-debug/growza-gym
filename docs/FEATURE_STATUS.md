@@ -222,4 +222,10 @@ Legend: ✅ Done (works) · 🟡 Partial (what is missing is written next to it)
 - ✅ Pay: renew (same or another plan) or pay dues; shows the gym's account details (Gym settings → "Where members send money"); member enters the transaction ID → a `pending_verification` payment that counts nowhere until staff approve it in **Payment checks** (approval works exactly like a desk payment, with invoice). Max 3 waiting; the same transaction ID can't be sent twice; cash is not offered; a waiting payment can be taken back. Then "Send screenshot on WhatsApp".
 - ✅ History: last 35 days attendance, payments with status (paid / being checked / not accepted + reason). Profile: details (read-only), language, light/dark, change password by email, sign out.
 - Tested: `server/test/portal.test.ts` (8 tests).
-- ❌ Phase 3C (next): admin "Requests" for freeze/profile-change requests from the app, list of who has the app.
+
+## Phase 3C — Member app requests (2026-12-21)
+- ✅ Member app → Profile: **Freeze my membership** (first day, days, reason) and **Change my details** (name, phone, address, emergency contact; the email is the login, so that stays with the desk). One waiting request of each kind, can be taken back; the answer and the reason show under "My requests".
+- ✅ Admin → **Member app** (`/app/requests`) and the counter (`/reception/requests`): approve or not accept (with a reason). The menu shows how many wait. Nothing changes until approval. Freeze approval uses the same rules as the desk freeze (`server/freeze.ts`); approved after the asked day = starts today. If the change is refused, the request waits again.
+- ✅ Admin only: **Who has the app** (using it / invited, not opened / no app), search, invite or send the link again.
+- Fixed: the counter's member profile showed the Member app card, whose buttons the counter may not use. It is hidden there now.
+- Tested: `server/test/requests.test.ts` (6 tests) and the whole flow in a real browser (member, owner, counter).

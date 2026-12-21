@@ -13,6 +13,7 @@ import { usePrefs, useT } from '../i18n';
 import { Icon, type IconName } from '../icons';
 import { Confirm, Empty, Skeleton, TextField, useErrorText, useToast } from '../ui';
 import { portal, PORTAL_SIGNED_OUT } from './api';
+import { MyRequests } from './Requests';
 
 type Status = 'loading' | 'offline' | 'notConfigured' | 'signedOut' | 'ready';
 type Tab = 'card' | 'pay' | 'history' | 'profile';
@@ -141,7 +142,7 @@ function Home({ home, reload, onSignedOut }: { home: PortalHome; reload(): Promi
         {tab === 'card' && <CardTab home={home} goPay={() => setTab('pay')} />}
         {tab === 'pay' && <PayTab home={home} reload={reload} />}
         {tab === 'history' && <HistoryTab home={home} reload={reload} />}
-        {tab === 'profile' && <ProfileTab home={home} onSignedOut={onSignedOut} />}
+        {tab === 'profile' && <ProfileTab home={home} reload={reload} onSignedOut={onSignedOut} />}
       </main>
       <nav className="ptabs" aria-label={t('nav.menu')}>
         {TABS.map(x => (
@@ -319,20 +320,20 @@ function HistoryTab({ home, reload }: { home: PortalHome; reload(): Promise<void
   );
 }
 
-function ProfileTab({ home, onSignedOut }: { home: PortalHome; onSignedOut(): void }) {
+function ProfileTab({ home, reload, onSignedOut }: { home: PortalHome; reload(): Promise<void>; onSignedOut(): void }) {
   const t = useT(), fmt = useFmt(), prefs = usePrefs(), toast = useToast(), errText = useErrorText();
   const m = home.member;
   async function lang(l: Language) { prefs.setLang(l); await portal('portal.prefs', { language: l }).catch(() => undefined); }
   async function password() { try { await portal('portal.password'); toast(t('portal.passwordSent')); } catch (e) { toast(errText(e).text, 'bad'); } }
   async function out() { try { await portal('portal.logout'); } finally { onSignedOut(); } }
-  const rows: [string, string][] = [[t('portal.code'), m.code], [t('auth.email'), m.email], [t('mf.phone'), m.phone], [t('portal.joined'), fmt.day(m.joined)], [t('portal.plan'), m.planName || '—']];
+  const rows: [string, string][] = [[t('portal.code'), m.code], [t('auth.email'), m.email], [t('mf.phone'), m.phone], [t('mf.address'), m.address], [t('mf.emergencyName'), [m.emergencyName, m.emergencyPhone].filter(Boolean).join(' · ')], [t('portal.joined'), fmt.day(m.joined)], [t('portal.plan'), m.planName || '—']];
   return (
     <div className="stack">
       <section className="card stack">
         <h1>{m.name}</h1>
         <dl className="pdl">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v || '—'}</dd></div>)}</dl>
-        <p className="muted sm">{t('portal.askDesk')}</p>
       </section>
+      <MyRequests home={home} reload={reload} />
       <section className="card stack">
         <h2>{t('profile.language')}</h2>
         <div className="seg2">{LANGUAGES.map(l => <button key={l} type="button" aria-pressed={prefs.lang === l} onClick={() => void lang(l as Language)}>{LANGUAGE_NAMES[l]}</button>)}</div>
