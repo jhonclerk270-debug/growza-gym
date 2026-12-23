@@ -20,6 +20,33 @@ let gridCache = null; // { at, fields }
 
 export const licenceId = () => String(process.env.GROWZA_LICENCE_ID || '').trim();
 
+/** This deployment's main address, from Vercel itself (never from a request header, which a caller can forge). */
+export function ownHost() {
+  const raw = String(process.env.VERCEL_PROJECT_PRODUCTION_URL || '').trim().toLowerCase();
+  const h = raw.replace(/^https?:\/\//, '').split('/')[0].split(':')[0].replace(/^www\./, '');
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h) && h.length <= 100 ? h : '';
+}
+
+let siteCache = null; // { at, id }
+/**
+ * No GROWZA_LICENCE_ID: HQ links website addresses to licences (/sites/{host} = {licence}).
+ * '' = this address is not linked (no check), null = HQ could not be reached and nothing is known yet.
+ */
+export async function siteLicenceId(signal) {
+  const host = ownHost();
+  if (!host) return '';
+  if (siteCache && Date.now() - siteCache.at < CACHE_MS) return siteCache.id;
+  try {
+    const res = await fetch(`${HQ_DOCS}/sites/${encodeURIComponent(host)}?key=${HQ_API_KEY}`, { signal });
+    if (res.status === 404) siteCache = { at: Date.now(), id: '' };
+    else if (res.ok) {
+      const id = str((await res.json()).fields, 'licence');
+      siteCache = { at: Date.now(), id: /^[a-z0-9-]{3,60}$/.test(id) ? id : '' };
+    }
+  } catch { /* keep the last known answer */ }
+  return siteCache ? siteCache.id : null;
+}
+
 const str = (f, k) => (f && f[k] && f[k].stringValue) || '';
 
 /** REST fields of /licences/{id} → { hold, plan } */
@@ -40,12 +67,17 @@ async function gridFields(signal) {
 }
 
 export async function fetchLicence() {
-  const id = licenceId();
-  if (!id) return null;
-  if (!/^[a-z0-9-]{3,60}$/.test(id)) return { hold: 'missing', plan: 'starter', grid: null };
+  let id = licenceId();
+  if (id && !/^[a-z0-9-]{3,60}$/.test(id)) return { hold: 'missing', plan: 'starter', grid: null };
   if (cached && Date.now() - cached.at < CACHE_MS) return cached;
   const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
+    if (!id) {
+      const site = await siteLicenceId(ctrl.signal);
+      if (site === null) return cached || RUNNING; // HQ unreachable: keep running
+      if (!site) return null; // address not linked in HQ: no check (runs as before)
+      id = site;
+    }
     const res = await fetch(`${HQ_DOCS}/licences/${id}?key=${HQ_API_KEY}`, { signal: ctrl.signal });
     let l;
     if (res.status === 404) l = readLicence(null);
@@ -67,4 +99,4 @@ export async function licenceHold() {
 }
 
 /** Tests only. */
-export function resetLicenceCache() { cached = null; gridCache = null; }
+export function resetLicenceCache() { cached = null; gridCache = null; siteCache = null; }

@@ -1,10 +1,10 @@
 import { PassThrough } from 'node:stream';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { addDays, dayIn, DEFAULT_GYM_PACKAGES, FREE_LICENCE, type GymLicence, type Member } from '../../packages/shared/src/index.js';
-import { readLicence } from '../../api/_lib/licence.js';
+import { ownHost, readLicence, resetLicenceCache } from '../../api/_lib/licence.js';
 import type { Deps } from '../actions.js';
 import { createHandler } from '../app.js';
-import { licenceOf } from '../licence.js';
+import { licenceOf, liveLicence } from '../licence.js';
 import { memoryIdentity, memoryStore } from '../memory.js';
 
 const today = () => dayIn('Asia/Karachi', Date.now());
@@ -143,5 +143,57 @@ describe('paused by Growza HQ', () => {
     expect((await call('backup.info', {}, c)).status).toBe(200);
     licence = null;
     expect((await call('members.list', {}, c)).status).toBe(200);
+  });
+});
+
+describe('finding the licence by the website address (no GROWZA_LICENCE_ID)', () => {
+  const HQ = 'https://firestore.googleapis.com/v1/projects/growza-hq/databases/(default)/documents';
+  const env = { ...process.env };
+  let calls: string[] = [];
+  const stub = (answers: Record<string, { status: number; body?: unknown } | 'down'>) => {
+    calls = [];
+    globalThis.fetch = (async (url: string) => {
+      const path = String(url).replace(HQ, '').split('?')[0]!;
+      calls.push(path);
+      const a = answers[path];
+      if (a === 'down' || !a) { if (a === 'down') throw new Error('network'); return new Response('{}', { status: 404 }); }
+      return new Response(JSON.stringify(a.body ?? {}), { status: a.status });
+    }) as typeof fetch;
+  };
+  const realFetch = globalThis.fetch;
+  beforeEach(() => {
+    resetLicenceCache();
+    delete process.env.GROWZA_LICENCE_ID;
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = 'www.IronGym.vercel.app';
+  });
+  afterEach(() => { globalThis.fetch = realFetch; process.env = { ...env }; resetLicenceCache(); });
+
+  it('reads its own address, then the licence it points to', async () => {
+    expect(ownHost()).toBe('irongym.vercel.app');
+    stub({
+      '/sites/irongym.vercel.app': { status: 200, body: { fields: { licence: { stringValue: 'iron-gym-k3x9q' } } } },
+      '/licences/iron-gym-k3x9q': { status: 200, body: { fields: { product: { stringValue: 'gym' }, status: { stringValue: 'paused' }, plan: { stringValue: 'professional' } } } }
+    });
+    const l = await liveLicence();
+    expect(calls.slice(0, 2)).toEqual(['/sites/irongym.vercel.app', '/licences/iron-gym-k3x9q']);
+    expect([l?.hold, l?.plan]).toEqual(['paused', 'professional']);
+  });
+
+  it('address not linked in HQ = no check, the gym runs as before', async () => {
+    stub({});
+    expect(await liveLicence()).toBeNull();
+  });
+
+  it('HQ unreachable = the gym keeps running', async () => {
+    stub({ '/sites/irongym.vercel.app': 'down' });
+    const l = await liveLicence();
+    expect(l?.hold).toBe('');
+  });
+
+  it('a licence ID in the Vercel settings still wins', async () => {
+    process.env.GROWZA_LICENCE_ID = 'old-gym-abcde';
+    stub({ '/licences/old-gym-abcde': { status: 200, body: { fields: { product: { stringValue: 'gym' }, status: { stringValue: 'active' }, plan: { stringValue: 'starter' } } } } });
+    expect((await liveLicence())?.plan).toBe('starter');
+    expect(calls).not.toContain('/sites/irongym.vercel.app');
   });
 });
