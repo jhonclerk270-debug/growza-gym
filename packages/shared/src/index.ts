@@ -9,3 +9,4 @@ export * from './site.js';
 export * from './api.js';
 export * from './portal.js';
 export * from './backup.js';
+export * from './licence.js';

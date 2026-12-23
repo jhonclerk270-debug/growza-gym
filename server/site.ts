@@ -12,6 +12,7 @@ import {
 import type { Deps } from './def.js';
 import { listPlans } from './gym.js';
 import type { Req, Res } from './http.js';
+import { getLicence } from './licence.js';
 import { getSettings } from './repo.js';
 import { getWebsite } from './web.js';
 
@@ -456,6 +457,10 @@ export function createSiteHandler(getDeps: () => Deps) {
       }
       if (!deps.configured) return out(res, 503, 'text/plain; charset=utf-8', 'The website is being set up.', 'no-store');
       const { store } = deps;
+      // Growza HQ: paused service, or a package without the website
+      const lic = await getLicence(deps);
+      if (lic?.hold) return out(res, 503, 'text/plain; charset=utf-8', 'This website is temporarily unavailable.', 'no-store');
+      if (lic && !lic.features.website) return out(res, 404, 'text/plain; charset=utf-8', 'This website is not available.', 'no-store');
 
       const m = /^\/img\/([a-z0-9]{12})\.jpg$/.exec(path);
       if (m) {

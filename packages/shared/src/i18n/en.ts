@@ -1,6 +1,7 @@
 /** English — the reference list. ur.ts and hi.ts must have exactly these keys (a test checks it). */
 import { p2en } from './p2.en.js';
 import { p3en } from './p3.en.js';
+import { p4en } from './p4.en.js';
 
 const core = {
   'app.name': 'Gym Admin',
@@ -189,7 +190,7 @@ const core = {
   'error.wrongPin': 'Wrong owner PIN.'
 } as const;
 
-export const en = { ...core, ...p2en, ...p3en };
+export const en = { ...core, ...p2en, ...p3en, ...p4en };
 
 export type MessageKey = keyof typeof en;
 export type Messages = Record<MessageKey, string>;

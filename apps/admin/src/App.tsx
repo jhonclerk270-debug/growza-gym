@@ -1,5 +1,5 @@
 /** Picks the screen from the sign-in status, then routes inside the signed-in shell. */
-import type { Permission } from '@gym/shared';
+import { en, type GymFeature, type Permission, upgradeLink } from '@gym/shared';
 import { lazy, type ReactNode, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth';
@@ -33,9 +33,23 @@ const AttendancePage = page(() => import('./pages/Attendance'), 'AttendancePage'
 const DesksPage = page(() => import('./pages/Desks'), 'DesksPage');
 const DeskLogin = page(() => import('./pages/Desks'), 'DeskLogin');
 
-function Guard({ perm, children }: { perm: Permission; children: ReactNode }) {
+function Guard({ perm, feature, children }: { perm: Permission; feature?: GymFeature; children: ReactNode }) {
   const auth = useAuth(), t = useT();
-  return auth.can(perm) ? <>{children}</> : <p className="banner warn" role="alert">{t('error.forbidden')}</p>;
+  if (!auth.can(perm)) return <p className="banner warn" role="alert">{t('error.forbidden')}</p>;
+  return feature && !auth.has(feature) ? <Locked feature={feature} /> : <>{children}</>;
+}
+
+/** A page that is not in the gym's Growza package: what it is, and an Upgrade button. */
+function Locked({ feature }: { feature: GymFeature }) {
+  const auth = useAuth(), t = useT();
+  const plan = auth.session?.licence?.plan ?? 'starter';
+  return (
+    <section className="card locked">
+      <h2>🔒 {t('licence.lockedTitle', { feature: t(`feat.${feature}`), plan: t(`plan.${plan}`) })}</h2>
+      <p>{t('licence.lockedText')}</p>
+      <a className="btn primary" href={upgradeLink(en[`feat.${feature}`])} target="_blank" rel="noopener noreferrer">{t('licence.upgrade')}</a>
+    </section>
+  );
 }
 
 export function App() {
@@ -57,22 +71,22 @@ export function App() {
             <Route index element={<DashboardPage />} />
             <Route path="members" element={<Guard perm="members.view"><MembersPage /></Guard>} />
             <Route path="members/:id" element={<Guard perm="members.view"><MemberProfilePage /></Guard>} />
-            <Route path="attendance" element={<Guard perm="checkin.use"><AttendancePage /></Guard>} />
+            <Route path="attendance" element={<Guard perm="checkin.use" feature="attendance"><AttendancePage /></Guard>} />
             <Route path="alerts" element={<Guard perm="members.view"><AlertsPage /></Guard>} />
-            <Route path="leads" element={<Guard perm="leads.manage"><LeadsPage /></Guard>} />
-            <Route path="requests" element={<Guard perm="members.edit"><RequestsPage /></Guard>} />
-            <Route path="settings/website" element={<Guard perm="settings.edit"><WebsitePage /></Guard>} />
+            <Route path="leads" element={<Guard perm="leads.manage" feature="leads"><LeadsPage /></Guard>} />
+            <Route path="requests" element={<Guard perm="members.edit" feature="memberApp"><RequestsPage /></Guard>} />
+            <Route path="settings/website" element={<Guard perm="settings.edit" feature="website"><WebsitePage /></Guard>} />
             <Route path="plans" element={<Guard perm="plans.manage"><PlansPage /></Guard>} />
-            <Route path="payments" element={<Guard perm="reports.view"><PaymentsPage /></Guard>} />
+            <Route path="payments" element={<Guard perm="reports.view" feature="reports"><PaymentsPage /></Guard>} />
             <Route path="dues" element={<Guard perm="payments.record"><DuesPage /></Guard>} />
             <Route path="verify" element={<Guard perm="payments.verify"><VerifyPage /></Guard>} />
             <Route path="settings/gym" element={<Guard perm="settings.view"><SettingsPage /></Guard>} />
             <Route path="settings/backup" element={<Guard perm="settings.edit"><BackupPage /></Guard>} />
             <Route path="settings/checkin" element={<Guard perm="settings.edit"><GateScreenPage /></Guard>} />
-            <Route path="settings/desks" element={<Guard perm="settings.edit"><DesksPage /></Guard>} />
+            <Route path="settings/desks" element={<Guard perm="settings.edit" feature="counter"><DesksPage /></Guard>} />
             <Route path="settings/branches" element={<Guard perm="settings.view"><BranchesPage /></Guard>} />
             <Route path="settings/staff" element={<Guard perm="staff.view"><StaffPage /></Guard>} />
-            <Route path="audit" element={<Guard perm="audit.view"><AuditPage /></Guard>} />
+            <Route path="audit" element={<Guard perm="audit.view" feature="auditLog"><AuditPage /></Guard>} />
             <Route path="profile" element={<ProfilePage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

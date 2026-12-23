@@ -1,5 +1,5 @@
 /** Who is signed in. Asks the server once on load (auth.status), then keeps the session in memory. */
-import { can, type DeskScreen, type Permission, type Session } from '@gym/shared';
+import { can, type DeskScreen, type GymFeature, hasFeature, type Permission, type Session } from '@gym/shared';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, SIGNED_OUT } from './api';
 import { usePrefs } from './i18n';
@@ -15,6 +15,8 @@ interface Auth {
   reload(): Promise<void>;
   logout(): Promise<void>;
   can(p: Permission): boolean;
+  /** Is this feature in the gym's Growza package? (no package = yes) */
+  has(f: GymFeature): boolean;
   /** Set on the counter screen (/reception), null in the owner's admin. */
   desk: DeskScreen | null;
 }
@@ -60,6 +62,7 @@ export function AuthProvider({ children, desk = null }: { children: ReactNode; d
     update: fn => setSessionState(s => (s ? fn(s) : s)),
     async logout() { try { await api(desk ? 'desk.logout' : 'auth.logout'); } finally { setSessionState(null); setStatus('signedOut'); } },
     can: p => can(session?.user, p),
+    has: f => hasFeature(session?.licence, f),
     desk
   }), [status, session, notice, setSession, reload, desk]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

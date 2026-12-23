@@ -1,6 +1,6 @@
 /** Shared pieces of every action: dependencies, request context, the action shape and input parsing. */
 import type { z } from 'zod';
-import { type DeskScreen, type Permission, type StaffUser, firstError } from '../packages/shared/src/index.js';
+import { type DeskScreen, type GymLicence, type Permission, type StaffUser, firstError } from '../packages/shared/src/index.js';
 import { AppError } from './http.js';
 import type { Identity } from './identity.js';
 import type { Actor } from './repo.js';
@@ -16,6 +16,8 @@ export interface Deps {
   /** The server's own Firebase login: never allowed as a staff account. */
   serverEmail: string;
   configured: boolean;
+  /** Growza HQ package + pause (live only; tests and the demo leave it out = no limits). */
+  licence?: () => Promise<GymLicence | null>;
 }
 
 export interface Ctx {

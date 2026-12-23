@@ -18,6 +18,7 @@ import { checkFreeze, freezeDaysLeft } from './freeze.js';
 import { branchOf, getMember, listPlans, memberId, planOf, rotatingCode } from './gym.js';
 import { AppError, clientIp, cookie, header, readCookie, readJson, type Req, type Res, send, sendError } from './http.js';
 import { IdentityError } from './identity.js';
+import { getLicence } from './licence.js';
 import { audit, clearFailures, countFailure, getSettings, lockedFor, MAIN_BRANCH, moneyMark } from './repo.js';
 import { StoreConfigError, type DocStore } from './store.js';
 
@@ -293,6 +294,10 @@ export function createPortalHandler(getDeps: () => Deps) {
       if (!isPortalAction(action)) throw new AppError(400, 'error.notFound');
       if (!deps.configured && action !== 'portal.status') throw new AppError(503, 'error.notConfigured');
       const now = Date.now();
+      // Growza HQ: paused service, or a package without the member app
+      const lic = deps.configured && action !== 'portal.status' && action !== 'portal.logout' ? await getLicence(deps) : null;
+      if (lic?.hold) throw new AppError(402, 'licence.paused');
+      if (lic && !lic.features.memberApp) throw new AppError(403, 'licence.locked');
 
       let session: MemberSession | null = null, login: MemberLogin | null = null, member: Member | null = null;
       const raw = deps.configured ? readCookie(req, MEMBER_COOKIE) : '';

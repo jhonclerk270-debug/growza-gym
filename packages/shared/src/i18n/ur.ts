@@ -1,12 +1,14 @@
 import type { Messages } from './en.js';
 import type { p2en } from './p2.en.js';
 import type { p3en } from './p3.en.js';
+import type { p4en } from './p4.en.js';
 
 /** اردو (right to left) */
 import { p2ur } from './p2.ur.js';
 import { p3ur } from './p3.ur.js';
+import { p4ur } from './p4.ur.js';
 
-const core: Omit<Messages, keyof typeof p2en | keyof typeof p3en> = {
+const core: Omit<Messages, keyof typeof p2en | keyof typeof p3en | keyof typeof p4en> = {
   'app.name': 'جم ایڈمن',
   'common.save': 'محفوظ کریں',
   'common.saving': 'محفوظ ہو رہا ہے…',
@@ -193,4 +195,4 @@ const core: Omit<Messages, keyof typeof p2en | keyof typeof p3en> = {
   'error.wrongPin': 'اونر PIN غلط ہے۔'
 };
 
-export const ur: Messages = { ...core, ...p2ur, ...p3ur };
+export const ur: Messages = { ...core, ...p2ur, ...p3ur, ...p4ur };

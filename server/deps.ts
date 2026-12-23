@@ -2,6 +2,7 @@
 import type { Deps } from './actions.js';
 import { firestoreStore } from './firestore.js';
 import { firebaseIdentity } from './identity.js';
+import { liveLicence } from './licence.js';
 
 const env = (k: string) => String(process.env[k] ?? '').trim();
 
@@ -18,6 +19,7 @@ export function liveDeps(): Deps {
     qrSecret: process.env.QR_SECRET ?? '',
     adminPin: env('ADMIN_PIN'),
     serverEmail: email,
+    licence: liveLicence,
     configured: !!(projectId && apiKey && email && password && sessionSecret.length >= 32)
   };
   return cached;

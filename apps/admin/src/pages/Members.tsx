@@ -68,7 +68,7 @@ export function MembersPage() {
         <input className="grow search" type="search" value={q} onChange={e => reset(() => setQ(e.target.value))} placeholder={t('members.search')} aria-label={t('common.search')} />
         {auth.can('members.edit') && <button type="button" className="btn primary" onClick={() => setAdding(true)}>+ {t('members.add')}</button>}
         {!auth.desk && auth.can('members.edit') && <button type="button" className="btn ghost" onClick={() => setImporting(true)}>{t('members.import')}</button>}
-        {!auth.desk && <button type="button" className="btn ghost" onClick={exportCsv}>{t('common.export')}</button>}
+        {!auth.desk && auth.has('reports') && <button type="button" className="btn ghost" onClick={exportCsv}>{t('common.export')}</button>}
       </div>
       <Chips label={t('members.filterStatus')} value={status} onChange={v => reset(() => setStatus(v.length ? v : ['all']))}
         options={[{ value: 'all', label: t('common.all') }, ...STATUS_KEYS.map(k => ({ value: k, label: t(`status.${k}`) }))]} />

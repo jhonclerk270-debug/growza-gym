@@ -1,5 +1,5 @@
 /** Left sidebar (drawer on phones) + top bar. Menu items appear only when the role allows them. */
-import type { Permission } from '@gym/shared';
+import type { GymFeature, Permission } from '@gym/shared';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { AlertWatch } from './AlertWatch';
@@ -11,26 +11,26 @@ import { ErrorBoundary } from './ui';
 
 /** Sidebar sections. 'me' is not in the sidebar (My profile sits under the name at the bottom). */
 export type NavGroup = 'top' | 'people' | 'money' | 'setup' | 'team' | 'me';
-export interface NavItem { to: string; key: string; icon: IconName; group: NavGroup; perm?: Permission }
+export interface NavItem { to: string; key: string; icon: IconName; group: NavGroup; perm?: Permission; /** Growza package feature: shown with a lock when not in the package */ feature?: GymFeature }
 export const NAV: NavItem[] = [
   { to: '/', key: 'nav.dashboard', icon: 'home', group: 'top' },
   { to: '/members', key: 'nav.members', icon: 'members', group: 'people', perm: 'members.view' },
-  { to: '/attendance', key: 'nav.attendance', icon: 'calendar', group: 'people', perm: 'checkin.use' },
-  { to: '/leads', key: 'nav.leads', icon: 'inbox', group: 'people', perm: 'leads.manage' },
-  { to: '/requests', key: 'nav.requests', icon: 'phone', group: 'people', perm: 'members.edit' },
-  { to: '/payments', key: 'nav.payments', icon: 'wallet', group: 'money', perm: 'reports.view' },
+  { to: '/attendance', key: 'nav.attendance', icon: 'calendar', group: 'people', perm: 'checkin.use', feature: 'attendance' },
+  { to: '/leads', key: 'nav.leads', icon: 'inbox', group: 'people', perm: 'leads.manage', feature: 'leads' },
+  { to: '/requests', key: 'nav.requests', icon: 'phone', group: 'people', perm: 'members.edit', feature: 'memberApp' },
+  { to: '/payments', key: 'nav.payments', icon: 'wallet', group: 'money', perm: 'reports.view', feature: 'reports' },
   { to: '/dues', key: 'nav.dues', icon: 'clock', group: 'money', perm: 'payments.record' },
   { to: '/verify', key: 'nav.verify', icon: 'check', group: 'money', perm: 'payments.verify' },
   { to: '/alerts', key: 'nav.alerts', icon: 'bell', group: 'money', perm: 'members.view' },
   { to: '/plans', key: 'nav.plans', icon: 'tag', group: 'setup', perm: 'plans.manage' },
-  { to: '/settings/website', key: 'nav.website', icon: 'globe', group: 'setup', perm: 'settings.edit' },
+  { to: '/settings/website', key: 'nav.website', icon: 'globe', group: 'setup', perm: 'settings.edit', feature: 'website' },
   { to: '/settings/gym', key: 'nav.gym', icon: 'settings', group: 'setup', perm: 'settings.view' },
   { to: '/settings/branches', key: 'nav.branches', icon: 'pin', group: 'setup', perm: 'settings.view' },
   { to: '/settings/backup', key: 'nav.backup', icon: 'download', group: 'setup', perm: 'settings.edit' },
   { to: '/settings/staff', key: 'nav.staff', icon: 'team', group: 'team', perm: 'staff.view' },
-  { to: '/settings/desks', key: 'nav.desks', icon: 'monitor', group: 'team', perm: 'settings.edit' },
+  { to: '/settings/desks', key: 'nav.desks', icon: 'monitor', group: 'team', perm: 'settings.edit', feature: 'counter' },
   { to: '/settings/checkin', key: 'nav.gateScreen', icon: 'scan', group: 'team', perm: 'settings.edit' },
-  { to: '/audit', key: 'nav.audit', icon: 'file', group: 'team', perm: 'audit.view' },
+  { to: '/audit', key: 'nav.audit', icon: 'file', group: 'team', perm: 'audit.view', feature: 'auditLog' },
   { to: '/profile', key: 'nav.profile', icon: 'user', group: 'me' }
 ];
 const GROUPS: { id: NavGroup; key: string }[] = [
@@ -66,12 +66,12 @@ function useWaitingRequests(on: boolean) {
 }
 
 export function Layout() {
-  const t = useT(), auth = useAuth(), { user, settings } = useSession();
+  const t = useT(), auth = useAuth(), session = useSession(), { user, settings } = session;
   const [open, setOpen] = useState(false);
   const loc = useLocation();
   useEffect(() => setOpen(false), [loc.pathname]);
   const items = useNavItems();
-  const waiting = useWaitingRequests(auth.can('members.edit'));
+  const waiting = useWaitingRequests(auth.can('members.edit') && auth.has('memberApp'));
   const title = t((items.find(n => isHere(n.to, loc.pathname)) ?? NAV[0]!).key);
   // Closed sections are remembered on this device; the section of the open page always shows.
   const [closed, setClosed] = useState<NavGroup[]>(() => { try { return JSON.parse(localStorage.getItem(LS_CLOSED) ?? '["setup","team"]') as NavGroup[]; } catch { return ['setup', 'team']; } });
@@ -98,7 +98,7 @@ export function Layout() {
             const list = items.filter(n => n.group === g.id);
             if (!list.length && !(g.id === 'team' && showClassic)) return null;
             const links = <>
-              {list.map(n => <NavLink key={n.to} to={n.to} end={n.to === '/'}><Icon name={n.icon} /><span>{t(n.key)}</span>{n.to === '/requests' && waiting > 0 && <b className="navcount">{waiting}</b>}</NavLink>)}
+              {list.map(n => <NavLink key={n.to} to={n.to} end={n.to === '/'}><Icon name={n.icon} /><span>{t(n.key)}</span>{n.feature && !auth.has(n.feature) && <span className="navlock" title={t('licence.locked')}>🔒</span>}{n.to === '/requests' && waiting > 0 && <b className="navcount">{waiting}</b>}</NavLink>)}
               {g.id === 'team' && showClassic && <a href="/admin" className="classic"><Icon name="out" /><span>{t('nav.classic')}</span></a>}
             </>;
             if (!g.key || auth.desk) return <div key={g.id} className="navgroup">{links}</div>;
@@ -130,6 +130,7 @@ export function Layout() {
           </button>
         </header>
         <main id="main" tabIndex={-1}>
+          {session.licence?.hold && <p className="banner bad" role="alert">{t('licence.pausedBanner')}</p>}
           <ErrorBoundary message={t('common.error')} retry={t('common.retry')}><Outlet /></ErrorBoundary>
         </main>
       </div>

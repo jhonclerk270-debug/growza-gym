@@ -9,6 +9,7 @@ import type { Lead, WebsiteContent } from './site.js';
 import type { AppRow, MemberLogin, MemberRequest, requestRejectSchema } from './portal.js';
 import type { leadSchema, leadUpdateSchema, websiteSchema } from './site.js';
 import type { BackupCollection, BackupNote } from './backup.js';
+import type { GymLicence } from './licence.js';
 import type { AuditEntry, Branch, DeskScreen, GymSettings, PaymentMethod, StaffView } from './types.js';
 
 /** A staff screen PIN as the owner sees it. */
@@ -62,7 +63,11 @@ export interface Attendance {
 }
 
 /** Everything the admin needs after sign-in. */
-export interface Session { user: StaffView; settings: GymSettings; branches: Branch[] }
+export interface Session {
+  user: StaffView; settings: GymSettings; branches: Branch[];
+  /** Growza HQ package of this gym (null / missing = no limits). */
+  licence?: GymLicence | null;
+}
 
 export interface ApiMap {
   'auth.status': [Record<string, never>, { configured: boolean; setupNeeded: boolean; session: Session | null }];

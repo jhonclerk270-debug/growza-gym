@@ -12,6 +12,7 @@ import { decodeDesk, DESK_ACTIONS, deskCookie, deskMaxAge, deskUser, encodeDesk,
 import { ACTIONS, allowed, type Ctx, type Deps, isAction } from './actions.js';
 import { AppError, clientIp, cookie, header, readCookie, readJson, type Req, type Res, send, sendError } from './http.js';
 import { IdentityError } from './identity.js';
+import { checkLicence, getLicence } from './licence.js';
 import { getUser } from './repo.js';
 import { cookieMaxAge, decodeSession, encodeSession, REFRESH_MS, SESSION_COOKIE, type SessionData } from './session.js';
 import { decodeGate, encodeGate, GATE_COOKIE, GATE_MAX_MS, gateUser, getGate } from './screen.js';
@@ -76,7 +77,12 @@ export function createHandler(getDeps: () => Deps) {
           if (!allowed(def, user)) throw new AppError(403, 'error.forbidden');
         }
       }
+      // ----- Growza HQ package and pause -----
+      const licence = deps.configured ? await getLicence(deps) : null;
+      await checkLicence(licence, deps.store, action, body, !!deskScreen);
       const out = await def.run(ctx, stripAction(body), caller as StaffUser);
+      // every answer that carries a session also tells the admin what the package allows
+      if (out && typeof out === 'object' && 'session' in out && out.session && typeof out.session === 'object') (out.session as { licence?: unknown }).licence = licence;
       if (gateV === null) cookies.push(cookie(GATE_COOKIE, '', 0));
       else if (typeof gateV === 'number') cookies.push(cookie(GATE_COOKIE, encodeGate(deps.sessionSecret, { v: gateV, start: now }), GATE_MAX_MS / 1000));
 

@@ -457,3 +457,9 @@ fieldset.sub { border: 1px solid var(--line); border-radius: 10px; padding: 14px
 .reqchanges dt { color: var(--muted); }
 .reqchanges dd { margin: 0; overflow-wrap: anywhere; }
 .reqchanges del { color: var(--muted); }
+
+/* Growza package: locked menu items and pages */
+.navlock { margin-inline-start: auto; font-size: 12px; opacity: .8; }
+.card.locked { max-width: 560px; padding: 24px; display: grid; gap: 12px; justify-items: start; }
+.card.locked h2 { margin: 0; font-size: 18px; }
+.card.locked p { margin: 0; color: var(--muted); }
